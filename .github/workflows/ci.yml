@@ -46,6 +46,7 @@ jobs:
           bash -n remi-os/installer/linux/build.sh
           bash -n remi-os/installer/linux/install-service.sh
           python3 remi-os/scripts/api_smoke.py --help >/dev/null
+          python3 remi-os/scripts/record_demo.py --help >/dev/null
       - name: Browser wizard smoke (headless Chrome/Chromium)
         working-directory: remi-os
         run: |

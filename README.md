@@ -13,6 +13,11 @@
 > **Status:** early developer preview (v0.1). APIs, firmware and docs may change.
 > Project documentation is currently mostly in Serbian (`docs/`); English summaries are in
 > each README.
+>
+> **Install guide & demo (Serbian):** https://jonkos.github.io/remi/ — step-by-step setup for
+> Windows / Linux / Raspberry Pi, a ~1 minute demo video and an FAQ. Prebuilt packages are in
+> GitHub Release [`v0.1.0-preview`](https://github.com/jonkos/remi/releases/tag/v0.1.0-preview);
+> the text version is [`docs/INSTALL.md`](docs/INSTALL.md).
 
 ## Repository layout
 
@@ -21,7 +26,7 @@
 | `remi-os/` | Remi OS — Python package with setup wizard, parent panel, LLM backend manager, STT/TTS, WebSocket protocol for robots, OpenAI-compatible `/v1` proxy, Windows/Linux/Raspberry Pi installers, tests |
 | `firmware/` | ESP32-S3 firmware for the Waveshare 1.85C-BOX (LVGL face, I2S mic, PCM5101 audio, steppers, HC-SR04, Wi-Fi portal, OTA) + factory build script for browser flashing |
 | `cad/` | Parametric 3D models (Sculta-Pipe) and printable STL files for the robot base (v1 and v2) |
-| `site/` | Landing page and `site/flash/` — one-click ESP32 firmware flasher (ESP Web Tools) |
+| `site/` | Install-guide site (`index.html`, GitHub Pages), demo video (`site/demo/`, recorded with `remi-os/scripts/record_demo.py`) and `site/flash/` — one-click ESP32 firmware flasher (ESP Web Tools) |
 | `ios/` | `RemiCompanionKit` — Swift package for the future iOS companion app (pairing QR parser, companion API client, Codable models, tests; builds with `swift test` on macOS) |
 | `server/` | Legacy single-file Remi server; superseded by `remi-os/`, kept for reference |
 | `docs/` | `REMiOS.md` (architecture), `PROTOCOL.md` (robot↔host protocol), `PLATFORMS.md` (platform/hardware support and iOS plan), `IOS.md` (iOS companion/brain handoff), `BOM.md` (bill of materials) |
@@ -151,6 +156,7 @@ See `docs/PROTOCOL.md` for the WebSocket protocol and `docs/REMiOS.md` for the a
 - [`docs/PROTOCOL.md`](docs/PROTOCOL.md) — Remi Protocol v1 (WebSocket + OpenAI proxy + pairing)
 - [`docs/PLATFORMS.md`](docs/PLATFORMS.md) — supported hosts/robots, iOS plan, "one click" flows
 - [`docs/IOS.md`](docs/IOS.md) — iOS companion/brain plan and handoff (Swift kit, M1/M2)
+- [`docs/INSTALL.md`](docs/INSTALL.md) — simple installation guide (Windows / Linux / Raspberry Pi)
 - [`ios/README.md`](ios/README.md) — `RemiCompanionKit` Swift package (pairing + companion API)
 - [`docs/BOM.md`](docs/BOM.md) — bill of materials for the robot hardware
 - [`cad/README.md`](cad/README.md), [`cad/v2/README.md`](cad/v2/README.md) — 3D printing notes

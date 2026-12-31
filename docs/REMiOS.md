@@ -278,7 +278,7 @@ pytest -q
 - ✅ Firmware: NVS `remicfg` + portal polja (host/port/token) + prefill link; `pio run`
   prolazi za `remi185` i `remi185_ota`.
 - ✅ Legacy `server/remi_server.py`: ispravljen wake protokol da prihvata i `{"cmd":...}`.
-- ✅ Testovi: `pytest` u `remi-os/` (127 test: config, hardver/katalog, downloader,
+- ✅ Testovi: `pytest` u `remi-os/` (131 test: config, hardver/katalog, downloader,
   manager, wizard/panel API + LAN guard, `/v1` proxy + streaming/SSE i `GET /v1/models`,
   OpenAI Audio API (transcriptions/speech, token, LAN, mp3), `/ws` + tekstualni `ask`,
   engine `process_text` (bez STT-a, prazan tekst, roditeljski blok), simulacija robota
@@ -298,10 +298,11 @@ pytest -q
   app-u prolazi (faster-whisper, ctranslate2, onnxruntime, piper-tts, zeroconf, Piper sinteza);
   frozen WS e2e (STT tiny → realan 35B LLM → Piper TTS → audio) prolazi; log se piše u
   `<podaci>/logs/remi-os.log`. Windows/Inno faza je verifikovana u GitHub Actions CI-ju (dole).
-- ✅ GitHub Actions CI (`.github/workflows/ci.yml`): Linux testovi (127) + provera aarch64
+- ✅ GitHub Actions CI (`.github/workflows/ci.yml`): Linux testovi (131) + provera aarch64
   wheel-a za RPi (Python 3.11) + `install.sh --no-systemd` test (venv/paket/CLI/unit fajl) +
   headless **browser smoke** (Linux; wizard + companion + simulator `/sim`) + **`ios-swift`**
-  (`swift test` na macOS runneru za `ios/RemiCompanionKit`) + **`test-linux-arm64`** (pravi arm64 runner: pytest,
+  (`swift test` na macOS runneru za `ios/RemiCompanionKit`) + **`Deploy site (GitHub Pages)`** (workflow
+  `pages.yml` → https://jonkos.github.io/remi/) + **`test-linux-arm64`** (pravi arm64 runner: pytest,
   import check, install.sh, selftest) + **`build-linux`/`build-linux-arm64`** (portable tarball,
   frozen selftest, API smoke, browser smoke x64, artifact `RemiOS-linux-x64`/`-arm64`) +
   Windows installer build + frozen selftest + tihi install + **runtime API smoke** (health,
@@ -336,6 +337,17 @@ pytest -q
   `python-multipart` dodat u zavisnosti (i u PyInstaller hiddenimports); `response_format`
   default je `wav` (dokumentovana razlika od OpenAI-ja). Realan e2e (Piper → WAV/MP3 →
   faster-whisper tiny) prošao lokalno.
+- ✅ Sajt sa uputstvom za instalaciju + demo video: `site/index.html` (Srpski: Windows / Linux x64 /
+  Raspberry Pi / „Nemaš robota?“ simulator / ESP32 flešer / FAQ / SHA-256) se deployuje na
+  **GitHub Pages** (https://jonkos.github.io/remi/, workflow `pages.yml`); tekstualna verzija je
+  `docs/INSTALL.md`. GitHub Release **`v0.1.0-preview`** sadrži `RemiOS-Setup.exe` (229 MB),
+  `RemiOS-linux-x64.tar.gz` (346 MB), `RemiOS-linux-arm64.tar.gz` (300 MB) i `SHA256SUMS.txt`
+  (isti hashevi kao u CI artifactima i u FAQ sajta). **Demo video** (`site/demo/remi-os-demo.mp4`,
+  1280×720, 30 fps, ~66 s, H.264/AAC + poster) je stvarni screen recording aplikacije (slajdovi +
+  wizard + simulator `/sim` + companion panel + srpska Piper naracija), generisan skriptom
+  `remi-os/scripts/record_demo.py` (lažni LLM + svež server + headless Chromium/CDP screencast +
+  ffmpeg). AI spotovi „dete + robot“ po jezicima (EN/ES/DE/FR) su i dalje plan/promptovi u
+  `docs/PROMO.md` i `promo/` (potreban GPU za video modele).
 - 🔜 Sledeće: ručni GUI test instalacije na pravoj Windows mašini (UAC dijalog, SmartScreen, model download u wizardu, stvarni LAN robot kroz firewall);
   test na pravom RPi-u (arm64, systemd --user) i RPi `.img`; test flešovanja na stvarnom ESP32;
   licencni/atribucioni fajlovi; code signing; Pro/licencni sloj tek posle pilot validacije;
