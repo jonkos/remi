@@ -161,6 +161,9 @@ bash installer/linux-rpi/install.sh
 ```
 
 Za rad bez prijave: `loginctl enable-linger $USER`. RPi image je planiran kasnije.
+Potreban je **64-bit** Raspberry Pi OS (Bookworm/Trixie, Python ≥ 3.11; Pi 4/5); skripta odbija
+32-bit ARM (`armv7l`) i stariji Python sa jasnom porukom. U CI-ju se proverava i da se STT/TTS
+zavisnosti (`faster-whisper`, `piper-tts`) resolvuju kao `aarch64` wheels za Python 3.11.
 
 ## Testovi
 
@@ -169,10 +172,11 @@ cd remi-os && python -m pytest -q
 ```
 
 Pokriveno: config validacija/upis, hardver preporuke, katalog, downloader (resume/SHA na
-lokalnom HTTP serveru), LLM manager (lazni OpenAI server), wizard/panel API, OpenAI proxy,
-`/ws` auth i wake tok, engine (wake/tagovi/memorija/upotreba/roditeljski režim), robot
-profili, mDNS, STT priprema i CPU fallback, packaging helperi, CLI i realna Piper sinteza
-(ako je glas dostupan na mašini).
+lokalnom HTTP serveru), LLM manager (lazni OpenAI server), wizard/panel API, OpenAI proxy
+(uključujući streaming/SSE i `GET /v1/models`), `/ws` auth i wake tok, engine
+(wake/tagovi/memorija/upotreba/roditeljski režim), robot profili, mDNS, STT priprema i CPU
+fallback, packaging helperi, `install.sh` guardovi (armv7/Python verzija), flasher/factory
+assets, CLI i realna Piper sinteza (ako je glas dostupan na mašini).
 
 **Browser E2E (headless, opciono; treba `websockets`, dolazi uz `uvicorn[standard]`):**
 ```bash
