@@ -86,8 +86,24 @@ Use a **64-bit** Raspberry Pi OS (Bookworm or Trixie, Python ≥3.11; Pi 4/5 rec
 verifies that the STT/TTS extras (`faster-whisper>=1.0`, `piper-tts>=1.2.0` and their native
 dependencies) resolve as `aarch64` manylinux wheels for Python 3.11. 32-bit armv7 is not supported.
 The script checks the architecture and Python version up front and fails with instructions
-otherwise. It was tested in CI with `--no-systemd`; a run on a real Pi (systemd `--user`) and a
-ready-made `.img` are still to come.
+otherwise. A native arm64 CI job (`ubuntu-24.04-arm`) runs the test suite, the installer with
+`--no-systemd` and `selftest`; a run on a real Pi (systemd `--user`) and a ready-made `.img`
+are still to come.
+
+**Portable Linux package (no Python required):**
+
+```bash
+bash remi-os/installer/linux/build.sh   # on x64 or arm64 Linux
+# -> remi-os/dist-installer/RemiOS-linux-x64.tar.gz or RemiOS-linux-arm64.tar.gz
+```
+
+The tarball bundles the PyInstaller app, `llama-server` + libraries, `ffmpeg`, the Serbian
+Piper voice and `install-service.sh` (systemd user service). Extract it and run
+`./RemiOS/RemiOS selftest`, `./RemiOS/RemiOS serve --host 0.0.0.0 --no-browser` or
+`./RemiOS/install-service.sh`. glibc requirements: x64 ≥ 2.34 (Debian 12 / Ubuntu 22.04+),
+arm64 ≥ 2.38 (Raspberry Pi OS Trixie / Ubuntu 24.04+). CI builds and smoke-tests both tarballs
+(`RemiOS-linux-x64`, `RemiOS-linux-arm64` artifacts); the pinned downloads are listed in
+`remi-os/packaging/manifest.json` with SHA-256.
 
 ## Firmware and one-click flashing
 

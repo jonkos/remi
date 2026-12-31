@@ -21,7 +21,7 @@ podaci (JSON/Python katalog) da se ne dupliraju po platformama.
 | Platforma | Kako se instalira | Stanje |
 |---|---|---|
 | **Windows 10/11 x64** | `RemiOS-Setup.exe` (PyInstaller + Inno Setup, `installer/windows/build.ps1`) | ✅ GitHub Actions `windows-latest`: build + frozen selftest (Piper TTS) + **tihi install/uninstall smoke test** (firewall pravilo, Start meni prečica, installed selftest, uklanjanje) + installer artifact (~230 MB); instalacija traži UAC; ručni GUI test (UAC/SmartScreen) još sledi |
-| **Linux / Raspberry Pi** | `bash installer/linux-rpi/install.sh` (venv + systemd user servis) | ✅ eksperimentalno; RPi 64-bit (Pi 4/5, Bookworm/Trixie, Python ≥3.11) — aarch64 wheels za STT/TTS provereni u CI-ju; pravi uređaj i RPi image 🔜 |
+| **Linux / Raspberry Pi** | **(a)** portable `RemiOS-linux-x64.tar.gz` / `RemiOS-linux-arm64.tar.gz` (`installer/linux/build.sh`, u paketu llama-server + ffmpeg + Piper glas, `install-service.sh` za systemd) — bez Pythona; **(b)** `bash installer/linux-rpi/install.sh` (venv + systemd) | ✅ CI: `build-linux` (x64) + `build-linux-arm64` + `test-linux-arm64` (pravi aarch64 runner: wheels, pytest, install.sh, selftest) + frozen selftest + API smoke + browser smoke (x64) + artifact `RemiOS-linux-x64`/`RemiOS-linux-arm64` (~340 MB); glibc: x64 ≥ 2.34 (Bookworm+), arm64 ≥ 2.38 (RPi OS Trixie / Ubuntu 24.04+); pravi RPi uređaj, `systemctl --user` na njemu i RPi `.img` 🔜 |
 | **macOS** | `uv venv && uv pip install -e .` + `remi-os serve` | ⚠️ Python paket radi na Linuxu/teorijski macOS-u; `.dmg` instalater 🔜 (llama.cpp Metal kroz `llama-server` mac build) |
 | **iOS** | vidi analizu dole | 🔜 plan: companion prvo, „brain" kasnije |
 | **Android** | Kotlin app (llama.cpp) ili PWA; foreground service dozvoljava „uvek-on" | 🔜 plan |
@@ -47,8 +47,10 @@ podaci (JSON/Python katalog) da se ne dupliraju po platformama.
    flešuje factory build (bez Wi-Fi/server podataka) → robot diže `Remi-Setup` → QR iz wizard-a.
 3. **Gotov robot sa OpenAI podešavanjem:** u njegovoj aplikaciji/web UI upiši Base URL i token
    iz wizard-a (profil robota u koraku 5 daje tačna polja). Nema našeg firmware-a; nema lica/emocija.
-4. **RPi kao mozak:** instaliraj Remi OS skriptom (kasnije gotov `.img` na SD karticu) → wizard na
-   `127.0.0.1:8770/setup` → robot na `ws://<IP-Pi-ja>:8770/ws`.
+4. **RPi kao mozak:** raspakuj `RemiOS-linux-arm64.tar.gz` i pokreni `./RemiOS/install-service.sh`
+   (ili `install.sh` iz repoa; kasnije gotov `.img` na SD karticu) → wizard na
+   `127.0.0.1:8770/setup` → robot na `ws://<IP-Pi-ja>:8770/ws`, ili u gotovom robotu
+   `http://<IP-Pi-ja>:8770/v1` + token. Isto važi i za Linux x64 (`RemiOS-linux-x64.tar.gz`).
 5. **macOS:** `uv`/`pip` install + `remi-os serve` (privremeno); `.dmg` kasnije.
 6. **iOS:** trenutno **panel/wizard radi u Safari-ju** kao običan web (loopback na samom uređaju
    ne pomaže jer server nije na iPhone-u); prava priča su faze dole.
@@ -88,8 +90,9 @@ podaci (JSON/Python katalog) da se ne dupliraju po platformama.
 
 ## „Jedan klik" — tehnički sastojci
 
-- **Instalateri:** Windows Inno Setup (postoji), RPi `.img` (plan), macOS `.dmg` (plan), iOS App
-  Store (plan), Android APK (plan).
+- **Instalateri:** Windows Inno Setup (postoji), Linux x64/arm64 portable `.tar.gz` (postoji,
+  CI artifact; sadrži llama-server + ffmpeg + Piper glas + `install-service.sh`), RPi `.img`
+  (plan), macOS `.dmg` (plan), iOS App Store (plan), Android APK (plan).
 - **Firmware:** factory build za ESP32-S3 + `site/flash/` (ESP Web Tools, WebSerial; Chrome/Edge
   desktop). Više board-ova = prebuilt binovi + ESP Web Tools manifest po board-u.
 - **Uparivanje:** QR sa wizard-a → robot portal sa prefilovanim host/port/token (postoji);

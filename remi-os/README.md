@@ -157,6 +157,34 @@ uradio; manifest URL-ovi su provereni (HTTP 200) i pinovani SHA-256 vrednostima.
 
 ## Raspberry Pi / Linux (eksperimentalno)
 
+### Portable paket (bez Pythona, jedno raspakivanje)
+
+```bash
+bash installer/linux/build.sh        # na Linuxu x64 ili arm64 (RPi 4/5 64-bit)
+# -> dist/RemiOS/ i dist-installer/RemiOS-linux-<x64|arm64>.tar.gz (+ .sha256)
+```
+
+U paketu su PyInstaller app, `llama-server` + biblioteke, `ffmpeg`, srpski Piper glas i
+`install-service.sh` (systemd `--user` servis). Na ciljnoj mašini:
+
+```bash
+tar xzf RemiOS-linux-x64.tar.gz       # ili -arm64
+./RemiOS/RemiOS selftest
+./RemiOS/RemiOS serve --host 0.0.0.0 --no-browser   # http://127.0.0.1:8770/setup
+# ili, kao servis u pozadini:
+./RemiOS/install-service.sh
+```
+
+- Zahtevi (glibc): x64 ≥ 2.34 (Debian 12 Bookworm / Ubuntu 22.04+), arm64 ≥ 2.38
+  (Raspberry Pi OS Trixie / Ubuntu 24.04+) — zbog pinovanog llama.cpp builda.
+- `packaging/fetch_assets.py --platform linux|linux-arm64` skida pinovane alate
+  (`packaging/manifest.json`; podrška za `tar`/`.tar.xz`, symlink `.so` lance i `+x` bit).
+  `--platform` može i bez vrednosti: na aarch64 automatski bira `linux-arm64`.
+- U CI-ju se grade i proveravaju `RemiOS-linux-x64` (selftest + API smoke + browser smoke) i
+  `RemiOS-linux-arm64` (selftest + API smoke, na pravom arm64 runneru).
+
+### Skripta (venv + systemd)
+
 ```bash
 bash installer/linux-rpi/install.sh
 # systemd --user servis remi-os.service; podaci u ~/.local/share/remi-os
@@ -166,7 +194,9 @@ bash installer/linux-rpi/install.sh
 Za rad bez prijave: `loginctl enable-linger $USER`. RPi image je planiran kasnije.
 Potreban je **64-bit** Raspberry Pi OS (Bookworm/Trixie, Python ≥ 3.11; Pi 4/5); skripta odbija
 32-bit ARM (`armv7l`) i stariji Python sa jasnom porukom. U CI-ju se proverava i da se STT/TTS
-zavisnosti (`faster-whisper`, `piper-tts`) resolvuju kao `aarch64` wheels za Python 3.11.
+zavisnosti (`faster-whisper`, `piper-tts`) resolvuju kao `aarch64` wheels za Python 3.11, a
+job `test-linux-arm64` (runner `ubuntu-24.04-arm`) prolazi pytest + `install.sh --no-systemd` +
+selftest na pravoj arm64 arhitekturi.
 
 ## Testovi
 
@@ -179,9 +209,18 @@ lokalnom HTTP serveru), LLM manager (lazni OpenAI server), wizard/panel API, Ope
 (uključujući streaming/SSE i `GET /v1/models`), OpenAI Audio API (`/v1/audio/transcriptions`
 i `/v1/audio/speech`, token/LAN guard, wav/pcm/mp3 sa realnim ffmpeg-om), `/ws` auth i wake
 tok, engine (wake/tagovi/memorija/upotreba/roditeljski režim), robot profili, mDNS, STT
-priprema, CPU fallback i PyAV dekodiranje (44.1 kHz stereo → 16 kHz mono), packaging helperi,
-`install.sh` guardovi (armv7/Python verzija), flasher/factory assets, CLI i realna Piper
-sinteza (ako je glas dostupan na mašini).
+priprema, CPU fallback i PyAV dekodiranje (44.1 kHz stereo → 16 kHz mono), packaging helperi
+(zip/tar, symlink + exec bit, auto-arm64), `install.sh` guardovi (armv7/Python verzija),
+Linux build/install-service skripte, flasher/factory assets, CLI i realna Piper sinteza (ako
+je glas dostupan na mašini).
+
+**Runtime API smoke (frozen server):**
+```bash
+python scripts/api_smoke.py --base-url http://127.0.0.1:8797
+```
+Proverava `/health`, `/setup`, `/api/setup/state`, PWA manifest, Piper `test-tts`,
+`/v1/audio/speech` (wav + mp3), multipart `/v1/audio/transcriptions` (bez fajla → 400) i
+companion API sa/bez tokena. CI ga pokreće nad frozen Linux serverom (x64 i arm64).
 
 **Browser E2E (headless, opciono; treba `websockets`, dolazi uz `uvicorn[standard]`):**
 ```bash

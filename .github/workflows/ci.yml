@@ -42,6 +42,9 @@ jobs:
           node --check remi-os/remi_os/wizard/static/panel.js
           python -c "import json; json.load(open('remi-os/packaging/manifest.json')); json.load(open('site/flash/manifest.json')); print('json ok')"
           bash -n remi-os/installer/linux-rpi/install.sh
+          bash -n remi-os/installer/linux/build.sh
+          bash -n remi-os/installer/linux/install-service.sh
+          python3 remi-os/scripts/api_smoke.py --help >/dev/null
       - name: Browser wizard smoke (headless Chrome/Chromium)
         working-directory: remi-os
         run: |
@@ -94,6 +97,86 @@ jobs:
           "$REMI_OS_DATA/venv/bin/remi-os" version
           REMI_OS_HOME="$REMI_OS_DATA" REMI_OS_MDNS=0 "$REMI_OS_DATA/venv/bin/remi-os" selftest
           test -f "$HOME/.config/systemd/user/remi-os.service"
+
+  build-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build portable Linux x64 tarball (PyInstaller + llama-server + ffmpeg + Piper voice)
+        run: bash remi-os/installer/linux/build.sh
+      - name: Frozen selftest (Linux x64)
+        run: |
+          export REMI_OS_HOME="$RUNNER_TEMP/remi-linux-home"
+          export REMI_OS_MDNS=0
+          ./remi-os/dist/RemiOS/RemiOS version
+          ./remi-os/dist/RemiOS/RemiOS selftest
+      - name: Runtime API smoke (frozen Linux x64 server)
+        run: |
+          export REMI_OS_HOME="$RUNNER_TEMP/remi-linux-runtime-home"
+          export REMI_OS_MDNS=0
+          ./remi-os/dist/RemiOS/RemiOS serve --no-browser --host 127.0.0.1 --port 8797 > "$RUNNER_TEMP/remi-linux-srv.log" 2>&1 &
+          SRV=$!
+          trap 'kill $SRV 2>/dev/null || true' EXIT
+          python3 remi-os/scripts/api_smoke.py --base-url http://127.0.0.1:8797
+          tail -20 "$RUNNER_TEMP/remi-linux-srv.log"
+      - name: Browser wizard smoke (frozen Linux x64 server)
+        run: |
+          export REMI_OS_HOME="$RUNNER_TEMP/remi-linux-browser-home"
+          export REMI_OS_MDNS=0
+          ./remi-os/dist/RemiOS/RemiOS serve --no-browser --host 127.0.0.1 --port 8798 > "$RUNNER_TEMP/remi-linux-browser.log" 2>&1 &
+          SRV=$!
+          trap 'kill $SRV 2>/dev/null || true' EXIT
+          for i in $(seq 1 90); do curl -sf http://127.0.0.1:8798/health >/dev/null && break; sleep 0.5; done
+          remi-os/.venv-linux/bin/python remi-os/scripts/browser_smoke.py --base-url http://127.0.0.1:8798
+      - name: Upload portable Linux x64 tarball
+        uses: actions/upload-artifact@v4
+        with:
+          name: RemiOS-linux-x64
+          path: |
+            remi-os/dist-installer/RemiOS-linux-x64.tar.gz
+            remi-os/dist-installer/RemiOS-linux-x64.tar.gz.sha256
+          if-no-files-found: error
+          compression-level: 0
+
+  build-linux-arm64:
+    # Portable paket za Raspberry Pi 4/5 (64-bit) - pravi se na arm64 runneru (PyInstaller ne cross-kompajlira).
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build portable Linux arm64 tarball (RPi 4/5 64-bit)
+        run: bash remi-os/installer/linux/build.sh
+      - name: Frozen selftest (Linux arm64)
+        run: |
+          export REMI_OS_HOME="$RUNNER_TEMP/remi-linux-arm-home"
+          export REMI_OS_MDNS=0
+          ./remi-os/dist/RemiOS/RemiOS version
+          ./remi-os/dist/RemiOS/RemiOS selftest
+      - name: Runtime API smoke (frozen Linux arm64 server)
+        run: |
+          export REMI_OS_HOME="$RUNNER_TEMP/remi-linux-arm-runtime-home"
+          export REMI_OS_MDNS=0
+          ./remi-os/dist/RemiOS/RemiOS serve --no-browser --host 127.0.0.1 --port 8797 > "$RUNNER_TEMP/remi-linux-arm-srv.log" 2>&1 &
+          SRV=$!
+          trap 'kill $SRV 2>/dev/null || true' EXIT
+          python3 remi-os/scripts/api_smoke.py --base-url http://127.0.0.1:8797
+          tail -20 "$RUNNER_TEMP/remi-linux-arm-srv.log"
+      - name: Upload portable Linux arm64 tarball
+        uses: actions/upload-artifact@v4
+        with:
+          name: RemiOS-linux-arm64
+          path: |
+            remi-os/dist-installer/RemiOS-linux-arm64.tar.gz
+            remi-os/dist-installer/RemiOS-linux-arm64.tar.gz.sha256
+          if-no-files-found: error
+          compression-level: 0
 
   build-windows:
     runs-on: windows-latest

@@ -62,8 +62,8 @@ pinned by URL + SHA-256 in `remi-os/packaging/manifest.json`):
 
 | Asset | License |
 |---|---|
-| llama.cpp `llama-server` (b13850, Windows x64 CPU/Vulkan/CUDA builds) | MIT |
-| FFmpeg 8.1.4 Windows build (BtbN, LGPL variant) | LGPL (as built) |
+| llama.cpp `llama-server` (b13850, Windows x64 CPU/Vulkan/CUDA builds, Linux x64/arm64 CPU builds) | MIT |
+| FFmpeg 8.1.4 builds (BtbN, LGPL variant: Windows x64, Linux x64/arm64) | LGPL (as built) |
 | Piper voice `sr_RS-serbski_institut-medium` | See `MODEL_CARD` in `rhasspy/piper-voices`; not included here |
 
 ## Models and voices (not in this repository)

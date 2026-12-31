@@ -254,22 +254,35 @@ pytest -q
   dodato i uklonjeno, Start meni prečica, instalirani `RemiOS.exe selftest` OK (Piper TTS ~92 KB
   PCM), uninstall briše exe/prečice/pravilo. Instalater traži UAC (admin) zbog firewall pravila.
   Artifact: Actions → `RemiOS-Setup-windows` (~230 MB).
-- ✅ Linux/RPi: `installer/linux-rpi/install.sh` (systemd user servis; eksperimentalno);
-  `--no-systemd` režim je testiran u CI-ju (venv + paket sa STT/TTS + CLI `version`/`selftest` +
-  unit fajl). Skripta odbija 32-bit ARM (`armv7l`) i Python < 3.11, sa jasnom porukom i uputstvom
-  (testirano u `tests/test_install_script.py`); `REMI_OS_ARCH`/`REMI_OS_PYTHON` su test override-i.
-  U CI-ju se proverava i da se `faster-whisper>=1.0` i `piper-tts>=1.2.0` (sa
-  `ctranslate2`, `onnxruntime`, `av`, `tokenizers`) resolvuju kao **aarch64 (manylinux) wheels za
-  Python 3.11 / RPi OS Bookworm** — dakle RPi 4/5 64-bit (Bookworm/Trixie, Python ≥3.11) ima
-  gotove binarije; 32-bit armv7 nije podržan. Pravi RPi (arm64) i systemd --user start još nisu
-  testirani na uređaju.
+- ✅ Linux/RPi: dva puta:
+  - **portable paket** `RemiOS-linux-x64.tar.gz` / `RemiOS-linux-arm64.tar.gz`
+    (`installer/linux/build.sh`): PyInstaller onedir + llama-server + ffmpeg + srpski Piper glas
+    + `install-service.sh` (systemd user servis); bez Pythona. `fetch_assets.py` sada podržava
+    `tar`/`.tar.xz` (symlink `.so` lanci se upisuju kao obični fajlovi, čuva se `+x` bit) i
+    platforme `linux` (x64) i `linux-arm64`; `detect_platform` na aarch64 automatski bira
+    `linux-arm64`. U CI-ju (`build-linux`, `build-linux-arm64`): frozen `selftest` + API smoke
+    (`scripts/api_smoke.py`) + browser smoke (x64) + artifact `RemiOS-linux-x64`/`-arm64`
+    (~342 MB). Lokalno provereno: frozen selftest (Piper 94 KB PCM, llama-server/ffmpeg nađeni)
+    + API smoke (Piper wav/mp3 preko spakovanog ffmpeg-a, companion, wizard). glibc: x64 ≥ 2.34
+    (Debian 12 Bookworm+), arm64 ≥ 2.38 (RPi OS Trixie / Ubuntu 24.04+).
+  - `installer/linux-rpi/install.sh` (venv + systemd user servis; eksperimentalno);
+    `--no-systemd` režim je testiran u CI-ju (venv + paket sa STT/TTS + CLI `version`/`selftest` +
+    unit fajl). Skripta odbija 32-bit ARM (`armv7l`) i Python < 3.11, sa jasnom porukom i uputstvom
+    (testirano u `tests/test_install_script.py`); `REMI_OS_ARCH`/`REMI_OS_PYTHON` su test override-i.
+    U CI-ju se proverava i da se `faster-whisper>=1.0` i `piper-tts>=1.2.0` (sa
+    `ctranslate2`, `onnxruntime`, `av`, `tokenizers`) resolvuju kao **aarch64 (manylinux) wheels za
+    Python 3.11 / RPi OS Bookworm**, a job **`test-linux-arm64` na pravom arm64 runneru
+    (`ubuntu-24.04-arm`)** prolazi pytest + import check (faster-whisper, piper-tts, onnxruntime,
+    ctranslate2, av) + `install.sh --no-systemd` + selftest. Pravi RPi uređaj, `systemctl --user`
+    na njemu i RPi `.img` još nisu testirani.
 - ✅ Firmware: NVS `remicfg` + portal polja (host/port/token) + prefill link; `pio run`
   prolazi za `remi185` i `remi185_ota`.
 - ✅ Legacy `server/remi_server.py`: ispravljen wake protokol da prihvata i `{"cmd":...}`.
-- ✅ Testovi: `pytest` u `remi-os/` (112 test: config, hardver/katalog, downloader,
+- ✅ Testovi: `pytest` u `remi-os/` (120 test: config, hardver/katalog, downloader,
   manager, wizard/panel API + LAN guard, `/v1` proxy + streaming/SSE i `GET /v1/models`,
   OpenAI Audio API (transcriptions/speech, token, LAN, mp3), `/ws`, engine, TTS, STT dekodiranje
-  (PyAV 44.1 kHz stereo → 16 kHz mono), flasher/factory asseti, install.sh guardovi).
+  (PyAV 44.1 kHz stereo → 16 kHz mono), flasher/factory asseti, install.sh guardovi,
+  fetch_assets tar/symlink/exec + auto-arm64, Linux build/install-service skripte).
   Ručno/end-to-end: realan 35B llama-server preko `test-llm`, Piper TTS WAV preko API-ja,
   headless Chromium prolaz kroz ceo wizard (remote backend) i panel; realan audio e2e:
   `/v1/audio/speech` (Piper wav 2.8 s + mp3) → `/v1/audio/transcriptions` (faster-whisper tiny) OK.
@@ -283,12 +296,15 @@ pytest -q
   app-u prolazi (faster-whisper, ctranslate2, onnxruntime, piper-tts, zeroconf, Piper sinteza);
   frozen WS e2e (STT tiny → realan 35B LLM → Piper TTS → audio) prolazi; log se piše u
   `<podaci>/logs/remi-os.log`. Windows/Inno faza je verifikovana u GitHub Actions CI-ju (dole).
-- ✅ GitHub Actions CI (`.github/workflows/ci.yml`): Linux testovi (112) + provera aarch64
+- ✅ GitHub Actions CI (`.github/workflows/ci.yml`): Linux testovi (120) + provera aarch64
   wheel-a za RPi (Python 3.11) + `install.sh --no-systemd` test (venv/paket/CLI/unit fajl) +
-  headless **browser wizard smoke** (Linux) + Windows installer build + frozen selftest + tihi
-  install + **runtime API smoke** (health, /setup, /api/setup/state, manifest, test-tts,
-  companion API) + headless **browser wizard smoke** nad instaliranim serverom (Windows,
-  Edge/Chrome) + uninstall + artifact `RemiOS-Setup-windows`.
+  headless **browser wizard smoke** (Linux) + **`test-linux-arm64`** (pravi arm64 runner: pytest,
+  import check, install.sh, selftest) + **`build-linux`/`build-linux-arm64`** (portable tarball,
+  frozen selftest, API smoke, browser smoke x64, artifact `RemiOS-linux-x64`/`-arm64`) +
+  Windows installer build + frozen selftest + tihi install + **runtime API smoke** (health,
+  /setup, /api/setup/state, manifest, test-tts, companion API, audio speech wav/mp3,
+  transcriptions multipart) + headless **browser wizard smoke** nad instaliranim serverom
+  (Windows, Edge/Chrome) + uninstall + artifact `RemiOS-Setup-windows`.
 - ✅ PWA: `manifest.webmanifest` + ikone (`static/icons/`) + `/manifest.webmanifest` ruta; head meta
   za iOS „Add to Home Screen” (UI je i dalje loopback-only).
 - ✅ Inno Setup: `PrivilegesRequired=admin` (UAC) zbog firewall pravila za 8770.

@@ -14,8 +14,10 @@ import fnmatch
 import hashlib
 import json
 import os
+import platform as _platform_mod
 import shutil
 import sys
+import tarfile
 import urllib.error
 import urllib.request
 import zipfile
@@ -50,6 +52,16 @@ def _norm_platform(name: str) -> str:
     if n in ("darwin", "macos", "mac"):
         return "macos"
     return n
+
+
+def detect_platform(platforms: dict) -> str:
+    """Platforma bez --platform: na Linux arm64 -> 'linux-arm64' ako manifest ima taj kljuc."""
+    plat = _norm_platform(sys.platform)
+    if plat == "linux":
+        machine = _platform_mod.machine().lower()
+        if machine in ("aarch64", "arm64") and "linux-arm64" in platforms:
+            return "linux-arm64"
+    return plat
 
 
 def download(url: str, dest: Path, sha256: str | None = None, size: int | None = None,
@@ -152,6 +164,44 @@ def install_zip(asset: dict, root: Path, platform: str, force: bool) -> None:
     print(f"  -> {dest} ({found} fajlova)")
 
 
+def install_tar(asset: dict, root: Path, platform: str, force: bool) -> None:
+    """Instaliraj asset iz .tar.gz/.tar.xz (Linux). Simlinkovi se upisuju kao obicni fajlovi."""
+    url = asset["url"]
+    sha = asset.get("sha256")
+    size = asset.get("size")
+    archive_name = url.rsplit("/", 1)[-1].split("?")[0]
+    cache_dir = root / "packaging" / "cache" / platform / asset["name"]
+    archive = download(url, cache_dir / archive_name, sha, size, force)
+    dest = root / "packaging" / "assets" / platform / asset["dest"]
+    dest.mkdir(parents=True, exist_ok=True)
+    patterns = asset.get("files") or ["*"]
+    found = 0
+    with tarfile.open(archive, mode="r:*") as tf:
+        for member in tf.getmembers():
+            if not member.isfile() and not member.issym() and not member.islnk():
+                continue
+            if not _safe_member(member.name):
+                continue
+            if not _match_member(member.name, patterns):
+                continue
+            src = tf.extractfile(member)
+            if src is None:
+                continue
+            out = dest / Path(member.name).name
+            out.parent.mkdir(parents=True, exist_ok=True)
+            with src, open(out, "wb") as dst:
+                shutil.copyfileobj(src, dst)
+            is_exec = bool(member.mode & 0o111) or member.issym() or member.islnk()
+            try:
+                out.chmod(0o755 if is_exec else 0o644)
+            except OSError:
+                pass
+            found += 1
+    if found == 0:
+        raise FetchError(f"{asset['name']}: nijedan fajl u arhivi ne odgovara {patterns}")
+    print(f"  -> {dest} ({found} fajlova)")
+
+
 def install_files(asset: dict, root: Path, platform: str, force: bool) -> None:
     dest = root / "packaging" / "assets" / platform / asset["dest"]
     dest.mkdir(parents=True, exist_ok=True)
@@ -170,7 +220,7 @@ def install_files(asset: dict, root: Path, platform: str, force: bool) -> None:
 def verify_existing(asset: dict, root: Path, platform: str) -> bool:
     dest = root / "packaging" / "assets" / platform / asset["dest"]
     ok = True
-    if asset["kind"] == "zip":
+    if asset["kind"] in ("zip", "tar"):
         patterns = asset.get("files") or ["*"]
         expected = [p for p in patterns if "*" not in p and "?" not in p]
         if not dest.is_dir():
@@ -219,7 +269,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     platforms = manifest.get("platforms", {})
-    platform = _norm_platform(args.platform or sys.platform)
+    platform = _norm_platform(args.platform) if args.platform else detect_platform(platforms)
     if platform not in platforms and not args.platform and "windows" in platforms:
         print(f"Napomena: u manifestu nema asseta za '{platform}' - koristim 'windows' paket.")
         platform = "windows"
@@ -264,6 +314,8 @@ def main(argv: list[str] | None = None) -> int:
         try:
             if a["kind"] == "zip":
                 install_zip(a, root, platform, args.force)
+            elif a["kind"] == "tar":
+                install_tar(a, root, platform, args.force)
             elif a["kind"] == "files":
                 install_files(a, root, platform, args.force)
             else:
