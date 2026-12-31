@@ -137,6 +137,19 @@ def test_pages_exist(client):
     assert "/static/panel.js" in r.text
     for path in ("/static/app.js", "/static/panel.js", "/static/style.css"):
         assert client.get(path).status_code == 200
+    # PWA: manifest + ikone (Add to Home Screen)
+    r = client.get("/manifest.webmanifest")
+    assert r.status_code == 200
+    assert "manifest+json" in r.headers["content-type"]
+    m = r.json()
+    assert m["start_url"] == "/panel"
+    assert m["display"] == "standalone"
+    assert m["icons"]
+    for icon in m["icons"]:
+        assert icon["src"].startswith("/static/")
+        assert client.get(icon["src"]).status_code == 200
+    for path in ("/static/icons/favicon-32.png", "/static/icons/apple-touch-icon.png"):
+        assert client.get(path).status_code == 200
 
 
 def test_lan_clients_cannot_reach_ui_or_api(runtime):

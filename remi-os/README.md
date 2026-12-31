@@ -24,6 +24,8 @@ Arhitektura: [`../docs/REMiOS.md`](../docs/REMiOS.md) · platforme/hardver/iOS:
   upiše `http://<IP-računara>:8770/v1` i token.
 - **Setup wizard** u browseru (`/setup`) i **roditeljski panel** (`/panel`): dnevni limit,
   tiho vreme, statistika, poslednji razgovori, uparivanje robota (QR + token).
+- **PWA**: web UI ima `manifest.webmanifest` i ikone (`static/icons/`) — panel/wizard mogu
+  „Add to Home Screen“ na uređaju gde je UI dostupan (UI/API su inače samo na loopback-u).
 - **Privatnost**: upravljački UI/API rade samo sa loopback-a; robot se autentikuje tokenom;
   podaci su u `%LOCALAPPDATA%\RemiOS` (Windows) / `~/.local/share/remi-os` (Linux).
 
@@ -133,10 +135,15 @@ ceo WS tok sa pravim modelima: STT (faster-whisper tiny, uz automatski CPU fallb
 GPU put pukne zbog `libcublas`), LLM (realan 35B preko remote endpointa) → Piper TTS audio
 → `emote`/`audio_end`/`state idle`, a log je upisan u `<podaci>/logs/remi-os.log`.
 
-Build na Linuxu za Windows ipak nije moguć: **Inno Setup faza i Windows-specifične stvari
-(`CREATE_NO_WINDOW`, firewall pravilo, `%LOCALAPPDATA%` putanje, llama.cpp/ffmpeg binari)**
-se proveravaju na Windows mašini. Manifest URL-ovi su provereni (HTTP 200) i pinovani
-SHA-256 vrednostima.
+**Windows build je proveren u GitHub Actions (`windows-latest`):** `build.ps1` je prošao ceo
+tok — venv + `.[stt,tts,dev]` + PyInstaller, `fetch_assets.py` (llama.cpp CPU, FFmpeg, srpski
+Piper glas), PyInstaller onedir, kopiranje binara/glasa i Inno Setup 6. Rezultat:
+`RemiOS-Setup.exe` (~230 MB, artifact `RemiOS-Setup-windows` u Actions-u). Frozen
+`RemiOS.exe selftest` u CI-ju vraća exit 0: UI, persona, qrcode, faster-whisper, ctranslate2,
+onnxruntime, piper-tts, zeroconf, `ffmpeg.exe` i `llama-server.exe` u `bin/`, Piper glas i
+realna TTS sinteza (Piper, ~90 KB PCM). Instalater traži UAC (admin) zbog firewall pravila;
+instalacija je i dalje u `%LOCALAPPDATA%\Programs\RemiOS`. Code signing/ikona još nisu
+uradio; manifest URL-ovi su provereni (HTTP 200) i pinovani SHA-256 vrednostima.
 
 ## Raspberry Pi / Linux (eksperimentalno)
 

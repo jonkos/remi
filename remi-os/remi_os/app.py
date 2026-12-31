@@ -81,6 +81,13 @@ def create_app(runtime) -> FastAPI:
     if STATIC_DIR.exists():
         app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
+    @app.get("/manifest.webmanifest")
+    async def manifest_webmanifest():
+        f = STATIC_DIR / "manifest.webmanifest"
+        if not f.exists():
+            raise HTTPException(status_code=404, detail="Manifest nije instaliran.")
+        return FileResponse(str(f), media_type="application/manifest+json")
+
     app.include_router(build_router(runtime))
 
     from .ws_routes import register_ws_routes

@@ -204,13 +204,18 @@ def _selftest_body(paths, failures: int, app_root, bundled_bin_dir, package_dir,
         pass
 
     static = package_dir() / "wizard" / "static"
-    needed = ("index.html", "app.js", "panel.js", "style.css", "panel.html")
+    needed = ("index.html", "app.js", "panel.js", "style.css", "panel.html", "manifest.webmanifest")
     missing = [f for f in needed if not (static / f).is_file()]
     if missing:
         print(f"[FAIL] UI fajlovi — nedostaju: {missing}")
         failures += 1
     else:
         print("[OK] UI fajlovi")
+    icon_pngs = list((static / "icons").glob("*.png")) if (static / "icons").is_dir() else []
+    if icon_pngs:
+        print(f"[OK] PWA ikone ({len(icon_pngs)})")
+    else:
+        print("[WARN] PWA ikone (static/icons/*.png) nisu spakovane")
 
     if paths.persona_file.exists() or (package_dir() / "persona" / "remi.md").is_file():
         print("[OK] persona")

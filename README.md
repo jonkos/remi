@@ -47,6 +47,8 @@ pytest -q                                  # tests
   `remi-os/bin/` (or use Ollama / LM Studio / a remote OpenAI-compatible endpoint).
 - The setup wizard downloads a model (Qwen3 GGUF catalog), prepares the STT model, tests the
   brain and voice, and shows a QR code to pair the robot.
+- The web UI is a PWA (`manifest.webmanifest` + icons) — you can add it to the home screen on
+  the device where the UI is reachable (the management UI itself stays loopback-only).
 
 ### Windows installer
 
@@ -61,8 +63,11 @@ powershell -ExecutionPolicy Bypass -File remi-os\installer\windows\build.ps1
 pinned external tools (`remi-os/packaging/manifest.json`), runs PyInstaller (onedir), copies
 `llama-server` + `ffmpeg` into `dist\RemiOS\bin\` and the Piper voice into
 `dist\RemiOS\voices\piper\`, then builds the Inno Setup installer (Start-menu/desktop shortcuts,
-optional autostart, firewall rule for TCP 8770). The Windows build has not been fully verified
-yet — see `remi-os/README.md` for the known verification status.
+optional autostart, firewall rule for TCP 8770). The Windows installer is built and smoke-tested in CI
+(GitHub Actions `windows-latest`): the frozen `RemiOS.exe selftest` passes (STT/TTS modules,
+bundled `ffmpeg.exe`/`llama-server.exe`, Piper TTS synthesis) and the installer is uploaded as
+the `RemiOS-Setup-windows` artifact; a manual install test on a real Windows machine is still
+to be done (UAC prompt, SmartScreen, firewall). See `remi-os/README.md`.
 
 ### Raspberry Pi / Linux
 
