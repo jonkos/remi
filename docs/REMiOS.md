@@ -246,12 +246,17 @@ pytest -q
   Artifact: Actions → `RemiOS-Setup-windows` (~230 MB).
 - ✅ Linux/RPi: `installer/linux-rpi/install.sh` (systemd user servis; eksperimentalno);
   `--no-systemd` režim je testiran u CI-ju (venv + paket sa STT/TTS + CLI `version`/`selftest` +
-  unit fajl). Pravi RPi (arm64) i systemd --user start još nisu testirani na uređaju.
+  unit fajl). U CI-ju se proverava i da se `faster-whisper>=1.0` i `piper-tts>=1.2.0` (sa
+  `ctranslate2`, `onnxruntime`, `av`, `tokenizers`) resolvuju kao **aarch64 (manylinux) wheels za
+  Python 3.11 / RPi OS Bookworm** — dakle RPi 4/5 64-bit (Bookworm/Trixie, Python ≥3.11) ima
+  gotove binarije; 32-bit armv7 nije podržan. Pravi RPi (arm64) i systemd --user start još nisu
+  testirani na uređaju.
 - ✅ Firmware: NVS `remicfg` + portal polja (host/port/token) + prefill link; `pio run`
   prolazi za `remi185` i `remi185_ota`.
 - ✅ Legacy `server/remi_server.py`: ispravljen wake protokol da prihvata i `{"cmd":...}`.
-- ✅ Testovi: `pytest` u `remi-os/` (91 test: config, hardver/katalog, downloader,
-  manager, wizard/panel API + LAN guard, `/v1` proxy, `/ws`, engine, TTS).
+- ✅ Testovi: `pytest` u `remi-os/` (95 test: config, hardver/katalog, downloader,
+  manager, wizard/panel API + LAN guard, `/v1` proxy + streaming/SSE i `GET /v1/models`, `/ws`,
+  engine, TTS, flasher/factory asseti).
   Ručno/end-to-end: realan 35B llama-server preko `test-llm`, Piper TTS WAV preko API-ja,
   headless Chromium prolaz kroz ceo wizard (remote backend) i panel.
 - ✅ Dodato posle prve runde: robot profili (`remi_os/robots.py`) + izbor robota u wizard-u;
@@ -264,11 +269,12 @@ pytest -q
   app-u prolazi (faster-whisper, ctranslate2, onnxruntime, piper-tts, zeroconf, Piper sinteza);
   frozen WS e2e (STT tiny → realan 35B LLM → Piper TTS → audio) prolazi; log se piše u
   `<podaci>/logs/remi-os.log`. Windows/Inno faza je verifikovana u GitHub Actions CI-ju (dole).
-- ✅ GitHub Actions CI (`.github/workflows/ci.yml`): Linux testovi (91) + `install.sh --no-systemd`
-  test (venv/paket/CLI/unit fajl) + headless **browser wizard smoke** (Linux) + Windows installer
-  build + frozen selftest + tihi install + **runtime API smoke** (health, /setup, /api/setup/state,
-  manifest, test-tts, companion API) + headless **browser wizard smoke** nad instaliranim
-  serverom (Windows, Edge/Chrome) + uninstall + artifact `RemiOS-Setup-windows`.
+- ✅ GitHub Actions CI (`.github/workflows/ci.yml`): Linux testovi (95) + provera aarch64
+  wheel-a za RPi (Python 3.11) + `install.sh --no-systemd` test (venv/paket/CLI/unit fajl) +
+  headless **browser wizard smoke** (Linux) + Windows installer build + frozen selftest + tihi
+  install + **runtime API smoke** (health, /setup, /api/setup/state, manifest, test-tts,
+  companion API) + headless **browser wizard smoke** nad instaliranim serverom (Windows,
+  Edge/Chrome) + uninstall + artifact `RemiOS-Setup-windows`.
 - ✅ PWA: `manifest.webmanifest` + ikone (`static/icons/`) + `/manifest.webmanifest` ruta; head meta
   za iOS „Add to Home Screen” (UI je i dalje loopback-only).
 - ✅ Inno Setup: `PrivilegesRequired=admin` (UAC) zbog firewall pravila za 8770.

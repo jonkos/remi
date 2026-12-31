@@ -21,7 +21,7 @@ podaci (JSON/Python katalog) da se ne dupliraju po platformama.
 | Platforma | Kako se instalira | Stanje |
 |---|---|---|
 | **Windows 10/11 x64** | `RemiOS-Setup.exe` (PyInstaller + Inno Setup, `installer/windows/build.ps1`) | ✅ GitHub Actions `windows-latest`: build + frozen selftest (Piper TTS) + **tihi install/uninstall smoke test** (firewall pravilo, Start meni prečica, installed selftest, uklanjanje) + installer artifact (~230 MB); instalacija traži UAC; ručni GUI test (UAC/SmartScreen) još sledi |
-| **Linux / Raspberry Pi** | `bash installer/linux-rpi/install.sh` (venv + systemd user servis) | ✅ eksperimentalno; RPi image 🔜 |
+| **Linux / Raspberry Pi** | `bash installer/linux-rpi/install.sh` (venv + systemd user servis) | ✅ eksperimentalno; RPi 64-bit (Pi 4/5, Bookworm/Trixie, Python ≥3.11) — aarch64 wheels za STT/TTS provereni u CI-ju; pravi uređaj i RPi image 🔜 |
 | **macOS** | `uv venv && uv pip install -e .` + `remi-os serve` | ⚠️ Python paket radi na Linuxu/teorijski macOS-u; `.dmg` instalater 🔜 (llama.cpp Metal kroz `llama-server` mac build) |
 | **iOS** | vidi analizu dole | 🔜 plan: companion prvo, „brain" kasnije |
 | **Android** | Kotlin app (llama.cpp) ili PWA; foreground service dozvoljava „uvek-on" | 🔜 plan |

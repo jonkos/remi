@@ -235,21 +235,49 @@ def _make_fake_upstream():
         def log_message(self, *args):
             pass
 
-        def do_POST(self):
-            length = int(self.headers.get("Content-Length") or 0)
-            _ = self.rfile.read(length)
-            Handler.seen_auth.append(self.headers.get("Authorization"))
-            body = json.dumps({
-                "id": "chatcmpl-1", "object": "chat.completion",
-                "choices": [{"index": 0, "message": {"role": "assistant", "content": "Zdravo iz lokalnog LLM-a"}, "finish_reason": "stop"}],
-            }).encode()
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
+        def _send(self, code, content_type, body):
+            self.send_response(code)
+            self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
 
+        def do_GET(self):
+            Handler.seen_get.append(self.path)
+            if self.path.split("?")[0].rstrip("/").endswith("/models"):
+                self._send(200, "application/json", json.dumps({
+                    "object": "list",
+                    "data": [{"id": "lazni-model", "object": "model"}],
+                }).encode())
+            else:
+                self._send(404, "application/json", b"{}")
+
+        def do_POST(self):
+            length = int(self.headers.get("Content-Length") or 0)
+            raw = self.rfile.read(length)
+            Handler.seen_auth.append(self.headers.get("Authorization"))
+            try:
+                req = json.loads(raw or b"{}")
+            except Exception:
+                req = {}
+            if req.get("stream"):
+                sse = (
+                    'data: {"id":"chatcmpl-1","object":"chat.completion.chunk",'
+                    '"choices":[{"index":0,"delta":{"content":"Zdravo"},"finish_reason":null}]}\n\n'
+                    'data: {"id":"chatcmpl-1","object":"chat.completion.chunk",'
+                    '"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}\n\n'
+                    'data: [DONE]\n\n'
+                ).encode()
+                self._send(200, "text/event-stream", sse)
+                return
+            body = json.dumps({
+                "id": "chatcmpl-1", "object": "chat.completion",
+                "choices": [{"index": 0, "message": {"role": "assistant", "content": "Zdravo iz lokalnog LLM-a"}, "finish_reason": "stop"}],
+            }).encode()
+            self._send(200, "application/json", body)
+
     Handler.seen_auth = []
+    Handler.seen_get = []
     srv = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     thread = threading.Thread(target=srv.serve_forever, daemon=True)
     thread.start()
@@ -272,6 +300,35 @@ def test_openai_proxy_requires_token_and_forwards(client, runtime):
         assert r.status_code == 200
         assert r.json()["choices"][0]["message"]["content"] == "Zdravo iz lokalnog LLM-a"
         # ka LLM backendu ide njegov kljuc, ne token robota
+        assert handler.seen_auth and handler.seen_auth[-1] == "Bearer tajni-kljuc"
+    finally:
+        srv.shutdown()
+        srv.server_close()
+        thread.join(timeout=5)
+
+
+def test_openai_proxy_streaming_and_models(client, runtime):
+    """GET /v1/models i stream: true (SSE) prolaze kroz proxy, uz token."""
+    srv, thread, handler = _make_fake_upstream()
+    try:
+        runtime.update_config({"llm": {
+            "backend": "remote", "base_url": f"http://127.0.0.1:{srv.server_address[1]}/v1",
+            "api_key": "tajni-kljuc", "model": "lazni-model",
+        }})
+        token = runtime.config.server.token
+        h = {"Authorization": f"Bearer {token}"}
+        assert client.get("/v1/models").status_code == 401
+        r = client.get("/v1/models", headers=h)
+        assert r.status_code == 200
+        assert r.json()["data"][0]["id"] == "lazni-model"
+        assert handler.seen_get and handler.seen_get[-1].endswith("/models")
+
+        r = client.post("/v1/chat/completions", headers=h, json={
+            "model": "lazni-model", "stream": True,
+            "messages": [{"role": "user", "content": "Zdravo"}]})
+        assert r.status_code == 200
+        assert r.headers["content-type"].startswith("text/event-stream")
+        assert "Zdravo" in r.text and "data: [DONE]" in r.text
         assert handler.seen_auth and handler.seen_auth[-1] == "Bearer tajni-kljuc"
     finally:
         srv.shutdown()
