@@ -232,7 +232,7 @@ async def run(base_url: str, browser_path: str, fake_port: int) -> None:
             await ev("document.querySelector('#step3Info button').click()")
             await wait(
                 "(document.getElementById('llmStartStatus') || {}).textContent && "
-                "document.getElementById('llmStartStatus').textContent.indexOf('Mozak radi') === 0", 90)
+                "document.getElementById('llmStartStatus').textContent.indexOf('Brain running') === 0", 90)
             await ev("document.getElementById('btnNext').click()")
             await wait("document.querySelector('#step-4').classList.contains('active')")
 
@@ -258,7 +258,7 @@ async def run(base_url: str, browser_path: str, fake_port: int) -> None:
                 "document.getElementById('companionQr') && document.getElementById('companionQr').getAttribute('src')"
                 " && document.getElementById('companionQr').getAttribute('src').indexOf('qr.svg') >= 0")
             await ev("document.getElementById('btnNext').click()")
-            await wait("document.body.innerText.indexOf('Remi OS je spreman') >= 0")
+            await wait("document.body.innerText.indexOf('Remi OS is ready') >= 0")
 
             # 6) Companion panel sa tokenom (kao na telefonu)
             state = get_json(base_url + "/api/setup/state")
@@ -281,7 +281,7 @@ async def run(base_url: str, browser_path: str, fake_port: int) -> None:
             except Exception:  # noqa: BLE001
                 pass
             await nav(base_url + "/sim?token=" + token)
-            await wait("document.getElementById('simStatus').textContent.indexOf('Povezan') >= 0", 30)
+            await wait("document.getElementById('simStatus').textContent.indexOf('Connected') >= 0", 30)
             if await ev("location.search.indexOf('token') >= 0"):
                 raise RuntimeError("Token je ostao u URL-u /sim stranice.")
             await ev("document.getElementById('simText').value = 'Zdravo'; "

@@ -20,6 +20,7 @@ from fastapi.responses import Response
 
 from .. import __version__
 from ..config import ConfigError, generate_token
+from ..i18n import tr
 from ..hardware import detect_hardware
 from ..license import LicenseError
 from ..llm.catalog import MODELS, recommended_ids
@@ -152,16 +153,16 @@ def build_router(runtime) -> APIRouter:
         try:
             patch = await request.json()
         except Exception as exc:  # noqa: BLE001
-            raise HTTPException(status_code=400, detail="Neispravan JSON.") from exc
+            raise HTTPException(status_code=400, detail=tr("Neispravan JSON.", "Invalid JSON.")) from exc
         if not isinstance(patch, dict):
-            raise HTTPException(status_code=400, detail="Telo zahteva mora biti objekat.")
+            raise HTTPException(status_code=400, detail=tr("Telo zahteva mora biti objekat.", "The request body must be an object."))
         # setup_complete se menja samo preko /api/setup/complete
         patch.pop("setup_complete", None)
         # robot.profile mora biti poznat iz kataloga (remi_os.robots)
         if isinstance(patch.get("robot"), dict) and "profile" in patch["robot"]:
             profile_id = str(patch["robot"].get("profile") or "").strip()
             if get_robot_profile(profile_id) is None:
-                raise HTTPException(status_code=400, detail=f"Nepoznat profil robota: {profile_id or '(prazno)'}")
+                raise HTTPException(status_code=400, detail=tr(f"Nepoznat profil robota: {profile_id or '(prazno)'}", f"Unknown robot profile: {profile_id or '(empty)'}"))
         try:
             cfg = runtime.update_config(patch)
         except ConfigError as exc:
@@ -176,12 +177,12 @@ def build_router(runtime) -> APIRouter:
             body = {}
         model_id = str((body or {}).get("model_id") or "").strip()
         if not model_id:
-            raise HTTPException(status_code=400, detail="Nedostaje model_id.")
+            raise HTTPException(status_code=400, detail=tr("Nedostaje model_id.", "Missing model_id."))
         from ..llm.catalog import get_model
         from ..llm.downloader import DownloadError
 
         if get_model(model_id) is None:
-            raise HTTPException(status_code=404, detail=f"Nepoznat model: {model_id}")
+            raise HTTPException(status_code=404, detail=tr(f"Nepoznat model: {model_id}", f"Unknown model: {model_id}"))
         try:
             started = runtime.downloader.start(model_id)
         except DownloadError as exc:
@@ -234,13 +235,13 @@ def build_router(runtime) -> APIRouter:
             body = {}
         text = str((body or {}).get("text") or "Zdravo! Ja sam Remi, tvoj robotski drug.").strip()[:600]
         if not text:
-            raise HTTPException(status_code=400, detail="Tekst je prazan.")
+            raise HTTPException(status_code=400, detail=tr("Tekst je prazan.", "The text is empty."))
         try:
             pcm = await asyncio.to_thread(runtime.engine.tts.synth, text)
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "audio_url": "", "error": str(exc)[:300]}
         if not pcm:
-            return {"ok": False, "audio_url": "", "error": "TTS nije proizveo zvuk (proveri Piper glas/binar)."}
+            return {"ok": False, "audio_url": "", "error": tr("TTS nije proizveo zvuk (proveri Piper glas/binar).", "TTS produced no sound (check the Piper voice/binary).")}
         audio_id = uuid.uuid4().hex[:12]
         _TEST_AUDIO[audio_id] = (pcm, 16000)
         while len(_TEST_AUDIO) > _MAX_TEST_AUDIO:
@@ -252,7 +253,7 @@ def build_router(runtime) -> APIRouter:
         audio_id = name[:-4] if name.endswith(".wav") else name
         item = _TEST_AUDIO.get(audio_id)
         if item is None:
-            raise HTTPException(status_code=404, detail="Zvuk nije pronadjen.")
+            raise HTTPException(status_code=404, detail=tr("Zvuk nije pronadjen.", "Sound not found."))
         pcm, rate = item
         return Response(content=pcm_to_wav(pcm, rate), media_type="audio/wav")
 
@@ -279,9 +280,9 @@ def build_router(runtime) -> APIRouter:
                 svg = svg.decode("utf-8")
             return Response(content=svg, media_type="image/svg+xml")
         except ImportError as exc:
-            raise HTTPException(status_code=501, detail="QR biblioteka nije instalirana.") from exc
+            raise HTTPException(status_code=501, detail=tr("QR biblioteka nije instalirana.", "The QR library is not installed.")) from exc
         except Exception as exc:  # noqa: BLE001
-            raise HTTPException(status_code=500, detail=f"QR greska: {exc}") from exc
+            raise HTTPException(status_code=500, detail=tr(f"QR greska: {exc}", f"QR error: {exc}")) from exc
 
     # ------------------------------------------------------------------ panel
     def _parental_payload() -> dict:
@@ -310,9 +311,9 @@ def build_router(runtime) -> APIRouter:
         try:
             patch = await request.json()
         except Exception as exc:  # noqa: BLE001
-            raise HTTPException(status_code=400, detail="Neispravan JSON.") from exc
+            raise HTTPException(status_code=400, detail=tr("Neispravan JSON.", "Invalid JSON.")) from exc
         if not isinstance(patch, dict):
-            raise HTTPException(status_code=400, detail="Telo zahteva mora biti objekat.")
+            raise HTTPException(status_code=400, detail=tr("Telo zahteva mora biti objekat.", "The request body must be an object."))
         try:
             cfg = runtime.update_config({"parental": patch})
         except ConfigError as exc:
@@ -330,7 +331,7 @@ def build_router(runtime) -> APIRouter:
 
     def _require_companion(request: Request) -> None:
         if not _companion_ok(request):
-            raise HTTPException(status_code=401, detail="Nedostaje ili pogresan token.")
+            raise HTTPException(status_code=401, detail=tr("Nedostaje ili pogresan token.", "Missing or invalid token."))
 
     @router.get("/api/parental/state")
     async def parental_state():
@@ -361,9 +362,9 @@ def build_router(runtime) -> APIRouter:
         try:
             payload = await request.json()
         except Exception as exc:  # noqa: BLE001
-            raise HTTPException(status_code=400, detail="Neispravan JSON.") from exc
+            raise HTTPException(status_code=400, detail=tr("Neispravan JSON.", "Invalid JSON.")) from exc
         if not isinstance(payload, dict):
-            raise HTTPException(status_code=400, detail="Telo zahteva mora biti objekat.")
+            raise HTTPException(status_code=400, detail=tr("Telo zahteva mora biti objekat.", "The request body must be an object."))
         key = str(payload.get("key") or "").strip()
         name = str(payload.get("instance_name") or "").strip() or None
         try:

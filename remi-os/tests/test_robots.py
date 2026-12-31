@@ -23,10 +23,12 @@ def test_profiles_well_formed():
         assert p.name and p.description
         assert p.status in (STATUS_SUPPORTED, STATUS_PLANNED)
         assert p.steps
-        d = p.as_dict()
+        d = p.as_dict(lang="sr")
         assert d["steps"] == list(p.steps)
         assert d["supported"] == (p.status == STATUS_SUPPORTED)
         assert d["id"] == p.id
+        en = p.as_dict(lang="en")
+        assert en["name"] and en["name"] != p.name
 
 
 def test_render_steps_substitutes_placeholders():

@@ -23,6 +23,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import __version__
 from .discovery import Advertiser
+from .i18n import current_language, normalize_language, reset_language, set_language, tr
 from .paths import package_dir
 from .tts import find_ffmpeg
 from .wizard.routes import build_router
@@ -117,14 +118,29 @@ def create_app(runtime) -> FastAPI:
     app = FastAPI(title="Remi OS", version=__version__, lifespan=lifespan)
 
     @app.middleware("http")
-    async def loopback_guard(request: Request, call_next):
-        path = request.url.path
-        # /companion i /api/companion/* su namenjeni telefonu u LAN-u; tamo token proveravaju rute.
-        companion_api = path.startswith("/api/companion/")
-        protected = (path.startswith("/api/") and not companion_api) or path in MANAGEMENT_UI_PATHS
-        if protected and not is_loopback(_client_host(request)):
-            return Response(content="Dozvoljeno samo sa ovog racunara.", status_code=403, media_type="text/plain")
-        return await call_next(request)
+    async def language_and_loopback_guard(request: Request, call_next):
+        # Jezik zahteva: ?lang= > X-Remi-Lang header > config.language (podrazumevano en).
+        lang = (
+            normalize_language(request.query_params.get("lang"))
+            or normalize_language(request.headers.get("x-remi-lang"))
+            or normalize_language(runtime.config.language)
+            or "en"
+        )
+        token = set_language(lang)
+        try:
+            path = request.url.path
+            # /companion i /api/companion/* su namenjeni telefonu u LAN-u; tamo token proveravaju rute.
+            companion_api = path.startswith("/api/companion/")
+            protected = (path.startswith("/api/") and not companion_api) or path in MANAGEMENT_UI_PATHS
+            if protected and not is_loopback(_client_host(request)):
+                return Response(
+                    content=tr("Dozvoljeno samo sa ovog racunara.", "Allowed only from this computer."),
+                    status_code=403,
+                    media_type="text/plain",
+                )
+            return await call_next(request)
+        finally:
+            reset_language(token)
 
     if STATIC_DIR.exists():
         app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
@@ -133,8 +149,23 @@ def create_app(runtime) -> FastAPI:
     async def manifest_webmanifest():
         f = STATIC_DIR / "manifest.webmanifest"
         if not f.exists():
-            raise HTTPException(status_code=404, detail="Manifest nije instaliran.")
-        return FileResponse(str(f), media_type="application/manifest+json")
+            raise HTTPException(
+                status_code=404,
+                detail=tr("Manifest nije instaliran.", "Manifest is not installed."),
+            )
+        import json as _json
+
+        try:
+            data = _json.loads(f.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            return FileResponse(str(f), media_type="application/manifest+json")
+        if current_language() == "en":
+            data["description"] = "Local brain for a kids' robot - setup and parent panel."
+            data["lang"] = "en"
+        return Response(
+            content=_json.dumps(data, ensure_ascii=False),
+            media_type="application/manifest+json",
+        )
 
     app.include_router(build_router(runtime))
 
@@ -148,26 +179,43 @@ def create_app(runtime) -> FastAPI:
         target = "/panel" if runtime.config.setup_complete else "/setup"
         return RedirectResponse(target, status_code=307)
 
+    def _ui_file(stem: str):
+        """Vrati HTML fajl za izabrani jezik (``stem.en.html`` ili ``stem.html``)."""
+        if current_language() == "en":
+            en = STATIC_DIR / f"{stem}.en.html"
+            if en.exists():
+                return en
+        return STATIC_DIR / f"{stem}.html"
+
     @app.get("/setup")
     async def setup_page():
-        f = STATIC_DIR / "index.html"
+        f = _ui_file("index")
         if not f.exists():
-            raise HTTPException(status_code=404, detail="Wizard UI nije instaliran.")
+            raise HTTPException(
+                status_code=404,
+                detail=tr("Wizard UI nije instaliran.", "The wizard UI is not installed."),
+            )
         return FileResponse(str(f), media_type="text/html; charset=utf-8")
 
     @app.get("/panel")
     async def panel_page():
-        f = STATIC_DIR / "panel.html"
+        f = _ui_file("panel")
         if not f.exists():
-            raise HTTPException(status_code=404, detail="Panel UI nije instaliran.")
+            raise HTTPException(
+                status_code=404,
+                detail=tr("Panel UI nije instaliran.", "The panel UI is not installed."),
+            )
         return FileResponse(str(f), media_type="text/html; charset=utf-8")
 
     @app.get("/companion")
     async def companion_page():
         # Roditeljski panel za telefon u LAN-u (token); ista HTML stranica kao /panel.
-        f = STATIC_DIR / "panel.html"
+        f = _ui_file("panel")
         if not f.exists():
-            raise HTTPException(status_code=404, detail="Panel UI nije instaliran.")
+            raise HTTPException(
+                status_code=404,
+                detail=tr("Panel UI nije instaliran.", "The panel UI is not installed."),
+            )
         return FileResponse(str(f), media_type="text/html; charset=utf-8")
 
     @app.get("/sim")
@@ -175,9 +223,12 @@ def create_app(runtime) -> FastAPI:
         # Simulator robota u browseru (racunar/telefon kao robot): WS + tekst/mikrofon.
         # Nije zasticeno loopback-om kao /setup i /panel jer je to klijentska stranica;
         # pristup na /ws i dalje trazi server token (iz ?token= ili unosa u stranici).
-        f = STATIC_DIR / "sim.html"
+        f = _ui_file("sim")
         if not f.exists():
-            raise HTTPException(status_code=404, detail="Simulator UI nije instaliran.")
+            raise HTTPException(
+                status_code=404,
+                detail=tr("Simulator UI nije instaliran.", "The simulator UI is not installed."),
+            )
         return FileResponse(str(f), media_type="text/html; charset=utf-8")
 
     # ------------------------------------------------------------ health/stats
@@ -199,7 +250,7 @@ def create_app(runtime) -> FastAPI:
     async def stats(token: str = ""):
         current = runtime.config.server.token
         if current and token != current:
-            raise HTTPException(status_code=403, detail="Nedostaje ili pogresan token")
+            raise HTTPException(status_code=403, detail=tr("Nedostaje ili pogresan token", "Missing or invalid token"))
         cfg = runtime.config
         usage = runtime.engine.usage_today()
         lim = int(cfg.parental.daily_limit_min or 0)
@@ -223,56 +274,56 @@ def create_app(runtime) -> FastAPI:
     async def openai_transcriptions(request: Request):
         """OpenAI Whisper-kompatibilno: multipart 'file' (wav/mp3/m4a/ogg...) -> {"text": ...}."""
         if not _request_token_ok(request, runtime.config.server.token):
-            raise HTTPException(status_code=401, detail="Nedostaje ili pogresan token")
+            raise HTTPException(status_code=401, detail=tr("Nedostaje ili pogresan token", "Missing or invalid token"))
         try:
             form = await request.form()
         except Exception as exc:  # noqa: BLE001
-            raise HTTPException(status_code=400, detail=f"Neispravan multipart zahtev: {exc}") from exc
+            raise HTTPException(status_code=400, detail=tr(f"Neispravan multipart zahtev: {exc}", f"Invalid multipart request: {exc}")) from exc
         upload = form.get("file")
         if upload is None:
-            raise HTTPException(status_code=400, detail="Nedostaje polje 'file'")
+            raise HTTPException(status_code=400, detail=tr("Nedostaje polje 'file'", "Missing 'file' field"))
         if hasattr(upload, "read"):
             data = await upload.read()
         else:
             data = bytes(upload or b"")
         if not data:
-            raise HTTPException(status_code=400, detail="Prazan audio fajl")
+            raise HTTPException(status_code=400, detail=tr("Prazan audio fajl", "Empty audio file"))
         if not runtime.engine.stt.available():
-            raise HTTPException(status_code=503, detail="STT nije instaliran (pip install 'remi-os[stt]')")
+            raise HTTPException(status_code=503, detail=tr("STT nije instaliran (pip install 'remi-os[stt]')", "STT is not installed (pip install 'remi-os[stt]')"))
         language = str(form.get("language") or "").strip() or None
         try:
             text = await asyncio.to_thread(runtime.engine.stt.transcribe_file, data, language)
         except Exception as exc:  # noqa: BLE001
-            raise HTTPException(status_code=500, detail=f"STT greska: {exc}") from exc
+            raise HTTPException(status_code=500, detail=tr(f"STT greska: {exc}", f"STT error: {exc}")) from exc
         fmt = str(form.get("response_format") or "json").strip().lower()
         if fmt == "text":
             return PlainTextResponse(text)
         if fmt != "json":
-            raise HTTPException(status_code=400, detail="response_format mora biti json ili text")
+            raise HTTPException(status_code=400, detail=tr("response_format mora biti json ili text", "response_format must be json or text"))
         return {"text": text}
 
     @app.post("/v1/audio/speech")
     async def openai_speech(request: Request):
         """OpenAI TTS-kompatibilno: {"input": "...", "response_format": "wav|pcm|mp3"} -> audio."""
         if not _request_token_ok(request, runtime.config.server.token):
-            raise HTTPException(status_code=401, detail="Nedostaje ili pogresan token")
+            raise HTTPException(status_code=401, detail=tr("Nedostaje ili pogresan token", "Missing or invalid token"))
         try:
             payload = await request.json()
         except Exception as exc:  # noqa: BLE001
-            raise HTTPException(status_code=400, detail="Neispravan JSON") from exc
+            raise HTTPException(status_code=400, detail=tr("Neispravan JSON", "Invalid JSON")) from exc
         if not isinstance(payload, dict):
-            raise HTTPException(status_code=400, detail="Ocekuje se JSON objekat")
+            raise HTTPException(status_code=400, detail=tr("Ocekuje se JSON objekat", "Expected a JSON object"))
         text = str(payload.get("input") or "").strip()
         if not text:
-            raise HTTPException(status_code=400, detail="Nedostaje polje 'input'")
+            raise HTTPException(status_code=400, detail=tr("Nedostaje polje 'input'", "Missing 'input' field"))
         if len(text) > 4096:
-            raise HTTPException(status_code=400, detail="Polje 'input' je predugo (max 4096 znakova)")
+            raise HTTPException(status_code=400, detail=tr("Polje 'input' je predugo (max 4096 znakova)", "The 'input' field is too long (max 4096 characters)"))
         fmt = str(payload.get("response_format") or "wav").strip().lower()
         if fmt not in ("wav", "pcm", "mp3"):
-            raise HTTPException(status_code=400, detail="response_format mora biti wav, pcm ili mp3")
+            raise HTTPException(status_code=400, detail=tr("response_format mora biti wav, pcm ili mp3", "response_format must be wav, pcm or mp3"))
         pcm = await asyncio.to_thread(runtime.engine.tts.synth, text)
         if not pcm:
-            raise HTTPException(status_code=503, detail="TTS nije dostupan (proveri glas/engine u wizard-u)")
+            raise HTTPException(status_code=503, detail=tr("TTS nije dostupan (proveri glas/engine u wizard-u)", "TTS is not available (check the voice/engine in the wizard)"))
         if fmt == "pcm":
             return Response(content=pcm, media_type="audio/pcm")
         if fmt == "wav":
@@ -281,12 +332,12 @@ def create_app(runtime) -> FastAPI:
         if not ffmpeg:
             raise HTTPException(
                 status_code=503,
-                detail="mp3 zahteva ffmpeg; koristi response_format 'wav' ili 'pcm'",
+                detail=tr("mp3 zahteva ffmpeg; koristi response_format 'wav' ili 'pcm'", "mp3 requires ffmpeg; use response_format 'wav' or 'pcm'"),
             )
         try:
             mp3 = await asyncio.to_thread(pcm_to_mp3, pcm, ffmpeg)
         except Exception as exc:  # noqa: BLE001
-            raise HTTPException(status_code=500, detail=f"MP3 konverzija nije uspela: {exc}") from exc
+            raise HTTPException(status_code=500, detail=tr(f"MP3 konverzija nije uspela: {exc}", f"MP3 conversion failed: {exc}")) from exc
         return Response(content=mp3, media_type="audio/mpeg")
 
     # ------------------------------------------------------------ OpenAI proxy
@@ -294,10 +345,10 @@ def create_app(runtime) -> FastAPI:
     async def openai_proxy(path: str, request: Request):
         """OpenAI-kompatibilni proxy za gotove robote (LAN, token)."""
         if not _request_token_ok(request, runtime.config.server.token):
-            raise HTTPException(status_code=401, detail="Nedostaje ili pogresan token")
+            raise HTTPException(status_code=401, detail=tr("Nedostaje ili pogresan token", "Missing or invalid token"))
         base = runtime.llm.effective_base_url().rstrip("/")
         if not base:
-            raise HTTPException(status_code=503, detail="LLM backend nije podesen")
+            raise HTTPException(status_code=503, detail=tr("LLM backend nije podesen", "LLM backend is not configured"))
         url = f"{base}/{path}"
         query = request.url.query
         if query:
@@ -313,7 +364,7 @@ def create_app(runtime) -> FastAPI:
             upstream = await client.send(upstream_req, stream=True)
         except Exception as exc:  # noqa: BLE001
             await client.aclose()
-            raise HTTPException(status_code=502, detail=f"LLM nedostupan: {exc}") from exc
+            raise HTTPException(status_code=502, detail=tr(f"LLM nedostupan: {exc}", f"LLM unavailable: {exc}")) from exc
 
         async def _stream():
             try:
@@ -344,6 +395,7 @@ def _safe_warm(runtime) -> None:
 
 def _safe_license_check(runtime) -> None:
     """Pri startu tiho osvezi Pro licencu ako je kljuc unet (ne blokira start)."""
+    set_language(runtime.config.language)
     try:
         if runtime.license.status().get("state") != "none":
             runtime.license.validate()

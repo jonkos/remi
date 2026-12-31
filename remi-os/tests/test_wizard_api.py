@@ -133,14 +133,24 @@ def test_complete_and_redirect(client, runtime):
 def test_pages_exist(client):
     r = client.get("/setup")
     assert r.status_code == 200
-    assert "/static/app.js" in r.text
+    assert '<html lang="en">' in r.text
+    assert "/static/app.en.js" in r.text
+    assert "Welcome to Remi OS" in r.text
     r = client.get("/panel")
     assert r.status_code == 200
-    assert "/static/panel.js" in r.text
+    assert "/static/panel.en.js" in r.text
+    assert "Parent panel" in r.text
     r = client.get("/companion")
     assert r.status_code == 200
-    assert "/static/panel.js" in r.text
-    for path in ("/static/app.js", "/static/panel.js", "/static/style.css"):
+    assert "/static/panel.en.js" in r.text
+    # srpska verzija ostaje dostupna preko ?lang=sr
+    r = client.get("/setup?lang=sr")
+    assert r.status_code == 200
+    assert '<html lang="sr-Latn">' in r.text
+    assert "/static/app.js" in r.text
+    assert "Dobrodošli u Remi OS" in r.text
+    for path in ("/static/app.js", "/static/app.en.js", "/static/panel.js",
+                 "/static/panel.en.js", "/static/sim.en.js", "/static/style.css"):
         assert client.get(path).status_code == 200
     # PWA: manifest + ikone (Add to Home Screen)
     r = client.get("/manifest.webmanifest")
@@ -381,7 +391,11 @@ def test_companion_panel_from_lan_with_token(runtime):
 def test_sim_page_and_pairing_sim_url(client):
     r = client.get("/sim")
     assert r.status_code == 200
-    assert "sim.js" in r.text
+    assert "sim.en.js" in r.text
+    assert "Robot simulator" in r.text
+    r = client.get("/sim?lang=sr")
+    assert r.status_code == 200
+    assert "sim.js" in r.text and "sim.en.js" not in r.text
     assert "Simulator robota" in r.text
     state = client.get("/api/setup/state").json()
     pairing = state["pairing"]

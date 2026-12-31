@@ -5,6 +5,8 @@
 
   const MAX_STEPS = 5;
   const $ = (id) => document.getElementById(id);
+  // Jezik stranice dolazi iz <html lang="...">; saljemo ga API-ju da bi poruke bile na istom jeziku.
+  const LANG = (document.documentElement.lang || "").toLowerCase().startsWith("sr") ? "sr" : "en";
 
   const state = {
     data: null,
@@ -60,9 +62,11 @@
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
+      const headers = { "X-Remi-Lang": LANG };
+      if (body !== null) headers["Content-Type"] = "application/json";
       const res = await fetch(path, {
         method,
-        headers: body !== null ? { "Content-Type": "application/json" } : undefined,
+        headers,
         body: body !== null ? JSON.stringify(body) : undefined,
         signal: ctrl.signal,
       });
@@ -755,7 +759,27 @@
       });
     }
 
+    bindLanguageSwitch();
+
     window.addEventListener("pagehide", () => { clearDlTimer(); clearSttTimer(); });
+  }
+
+  function bindLanguageSwitch() {
+    for (const link of document.querySelectorAll("[data-set-lang]")) {
+      link.addEventListener("click", async (ev) => {
+        ev.preventDefault();
+        const lang = link.getAttribute("data-set-lang");
+        let saved = false;
+        try {
+          await api("/api/setup/config", { method: "POST", body: { language: lang }, timeoutMs: 10000 });
+          saved = true;
+        } catch (_) { /* ostaje ?lang= u URL-u */ }
+        const url = new URL(window.location.href);
+        if (saved) url.searchParams.delete("lang");
+        else url.searchParams.set("lang", lang);
+        window.location.href = url.toString();
+      });
+    }
   }
 
   async function init() {

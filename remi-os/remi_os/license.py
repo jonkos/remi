@@ -26,6 +26,8 @@ from typing import Any
 
 import httpx
 
+from .i18n import tr
+
 DEFAULT_API_BASE = "https://api.creem.io"
 GRACE_DAYS = 14
 GRACE_SECONDS = GRACE_DAYS * 86400
@@ -122,7 +124,7 @@ class LicenseManager:
         try:
             resp = httpx.post(url, json=payload, timeout=TIMEOUT_SECONDS)
         except httpx.HTTPError as exc:
-            raise LicenseError(f"Creem nije dostupan: {exc}", code=502) from exc
+            raise LicenseError(tr(f"Creem nije dostupan: {exc}", f"Creem is unreachable: {exc}"), code=502) from exc
         try:
             data = resp.json()
         except Exception:  # noqa: BLE001
@@ -155,7 +157,7 @@ class LicenseManager:
             return {
                 "pro": False,
                 "state": "none",
-                "message": "Nema licencnog kljuca (Core je besplatan i open source).",
+                "message": tr("Nema licencnog kljuca (Core je besplatan i open source).", "No license key (Core is free and open source)."),
                 "key_masked": "",
                 "instance_name": "",
                 "product_id": "",
@@ -176,7 +178,7 @@ class LicenseManager:
             return {
                 "pro": True,
                 "state": "active",
-                "message": "Pro licenca je aktivna." + (" (provereno offline, vazi do isteka grace perioda)" if last_error else ""),
+                "message": tr("Pro licenca je aktivna.", "Pro license is active.") + (tr(" (provereno offline, vazi do isteka grace perioda)", " (offline check, valid until the grace period ends)") if last_error else ""),
                 "key_masked": mask_key(key),
                 "instance_name": str(state.get("instance_name") or ""),
                 "product_id": str(state.get("product_id") or ""),
@@ -189,7 +191,7 @@ class LicenseManager:
             return {
                 "pro": False,
                 "state": "expired_offline",
-                "message": "Provera licence je istekla (offline). Povezi se na internet i proveri licencu.",
+                "message": tr("Provera licence je istekla (offline). Povezi se na internet i proveri licencu.", "The license check has expired (offline). Connect to the internet and check the license."),
                 "key_masked": mask_key(key),
                 "instance_name": str(state.get("instance_name") or ""),
                 "product_id": str(state.get("product_id") or ""),
@@ -201,7 +203,7 @@ class LicenseManager:
         return {
             "pro": False,
             "state": "invalid",
-            "message": last_error or "Licenca nije aktivna.",
+            "message": last_error or tr("Licenca nije aktivna.", "License is not active."),
             "key_masked": mask_key(key),
             "instance_name": str(state.get("instance_name") or ""),
             "product_id": str(state.get("product_id") or ""),
@@ -215,7 +217,7 @@ class LicenseManager:
         """Aktiviraj Creem kljuc na ovom uredjaju (jedan API poziv)."""
         key = (key or "").strip()
         if not key:
-            raise LicenseError("Unesi licencni kljuc.")
+            raise LicenseError(tr("Unesi licencni kljuc.", "Enter a license key."))
         name = (instance_name or "").strip() or self._instance_name()
         status, data = self._request(
             "/v1/client/licenses/activate", {"key": key, "instance_name": name}
@@ -226,7 +228,7 @@ class LicenseManager:
         product = str(data.get("product_id") or "")
         expected = self.product_id()
         if expected and product and product != expected:
-            raise LicenseError("Ovaj kljuc nije za Remi OS Pro proizvod.", code=400)
+            raise LicenseError(tr("Ovaj kljuc nije za Remi OS Pro proizvod.", "This key is not for the Remi OS Pro product."), code=400)
         now = _now()
         self._save({
             "key": key,
@@ -263,7 +265,7 @@ class LicenseManager:
             state.update({
                 "status": "invalid",
                 "last_checked": now,
-                "last_error": self._error_text(status, data) or "Creem ne prepoznaje ovaj kljuc.",
+                "last_error": self._error_text(status, data) or tr("Creem ne prepoznaje ovaj kljuc.", "Creem does not recognise this key."),
             })
             self._save(state)
             return self.status()
@@ -291,13 +293,13 @@ class LicenseManager:
         else:
             detail = f"status={lic_status or '?'}"
             if inst_id:
-                detail += f", uredjaj={inst_status or '?'}"
+                detail += tr(f", uredjaj={inst_status or '?'}", f", device={inst_status or '?'}")
             if not valid_product:
-                detail += ", pogresan proizvod"
+                detail += tr(", pogresan proizvod", ", wrong product")
             state.update({
                 "status": "invalid",
                 "last_checked": now,
-                "last_error": "Licenca nije aktivna (" + detail + ").",
+                "last_error": tr("Licenca nije aktivna (", "License is not active (") + detail + ").",
             })
         self._save(state)
         return self.status()

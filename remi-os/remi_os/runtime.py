@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 
 from .config import Config, load_or_create
 from .engine import RemiEngine
+from .i18n import set_language
 from .license import LicenseManager
 from .llm.downloader import ModelDownloader
 from .llm.manager import LLMManager
@@ -68,6 +69,7 @@ class Runtime:
             return
 
         def _run() -> None:
+            set_language(self.config.language)
             try:
                 self.llm.start_backend(wait=True, timeout=180.0)
             except Exception:  # noqa: BLE001

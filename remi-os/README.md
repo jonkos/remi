@@ -7,7 +7,8 @@ servira model robotu preko Wi-Fi/LAN-a.
 
 Arhitektura: [`../docs/REMiOS.md`](../docs/REMiOS.md) · platforme/hardver/iOS:
 [`../docs/PLATFORMS.md`](../docs/PLATFORMS.md) · protokol:
-[`../docs/PROTOCOL.md`](../docs/PROTOCOL.md).
+[`../docs/PROTOCOL.md`](../docs/PROTOCOL.md) · checklist za pravi hardver:
+[`../docs/RELEASE_TEST_CHECKLIST.md`](../docs/RELEASE_TEST_CHECKLIST.md).
 
 ## Šta Remi OS radi
 
@@ -29,6 +30,10 @@ Arhitektura: [`../docs/REMiOS.md`](../docs/REMiOS.md) · platforme/hardver/iOS:
   bez robota za isprobavanje i testiranje (profil „Računar kao robot“ / „Telefon kao lice“).
 - **Setup wizard** u browseru (`/setup`) i **roditeljski panel** (`/panel`): dnevni limit,
   tiho vreme, statistika, poslednji razgovori, uparivanje robota (QR + token).
+- **Jezik UI-a (EN/SR)**: podrazumevano engleski (`config.json` → `language: "en"`), srpski
+  ostaje dostupan (`language: "sr"` ili `?lang=sr` / header `X-Remi-Lang`). EN stranice
+  (`*.en.html`/`*.en.js`) generiše `scripts/build_ui_en.py`; izvor je srpski. Robotski
+  glas/persona/STT jezik (srpski) i CLI ispis nisu deo UI prevoda.
 - **Roditeljski panel na telefonu (iOS/Android PWA):** wizard (korak 5) prikaže QR
   `http://<IP>:8770/companion?token=...`; panel se otvara u Safari/Chrome i može na početni
   ekran. Komunikacija ide preko tokenom zaštićenog `/api/companion/*` (LAN), dok `/setup`,
@@ -58,6 +63,7 @@ Podrazumevano: server sluša `0.0.0.0:8770` (robot sa LAN-a), LLM `builtin` na
 {
   "version": 1,
   "setup_complete": false,
+  "language": "en",
   "server": {"host": "0.0.0.0", "port": 8770, "token": "<random>"},
   "llm": {"backend": "builtin", "model": "", "base_url": "", "port": 18080,
           "context_size": 4096, "max_tokens": 400, "temperature": 0.6, "gpu_layers": null},
@@ -246,7 +252,9 @@ priprema, CPU fallback i PyAV dekodiranje (44.1 kHz stereo → 16 kHz mono), pac
 Linux build/install-service skripte, flasher/factory assets, Pro licenca (Creem client API,
 offline grace, API + CLI), companion ugovor sa iOS Swift
 kitom (`tests/test_companion_contract.py` + `ios/RemiCompanionKit/Tests/.../companion_state.json`),
-CLI i realna Piper sinteza (ako je glas dostupan na mašini).
+CLI, i18n (`tests/test_i18n.py`: `tr()` kontekst, `?lang`/`X-Remi-Lang` prioritet, EN/SR
+UI stranice, sinhronizacija EN fajlova, EN/SR robot profili i katalog, manifest) i realna Piper
+sinteza (ako je glas dostupan na mašini). Trenutno: 146 testova.
 
 iOS Swift paket se testira odvojeno (macOS/Xcode): `cd ../ios/RemiCompanionKit && swift test`
 (CI job `ios-swift`).

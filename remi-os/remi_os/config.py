@@ -10,6 +10,7 @@ from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
+from .i18n import tr
 from .paths import AppPaths
 
 CONFIG_VERSION = 1
@@ -111,10 +112,10 @@ def _check_hhmm(value: Any, name: str) -> str:
         return ""
     parts = s.split(":")
     if len(parts) != 2 or not all(p.isdigit() for p in parts):
-        raise ConfigError(f"{name} mora biti HH:MM (ili prazno)")
+        raise ConfigError(tr(f"{name} mora biti HH:MM (ili prazno)", f"{name} must be HH:MM (or empty)"))
     h, m = int(parts[0]), int(parts[1])
     if not (0 <= h <= 23 and 0 <= m <= 59):
-        raise ConfigError(f"{name} mora biti HH:MM")
+        raise ConfigError(tr(f"{name} mora biti HH:MM", f"{name} must be HH:MM"))
     return f"{h:02d}:{m:02d}"
 
 
@@ -123,20 +124,20 @@ def _coerce_value(section: str, name: str, value: Any, default: Any) -> Any:
     key = (section, name)
     if name == "token" and section == "server":
         if not isinstance(value, str) or not value.strip():
-            raise ConfigError("server.token ne sme biti prazan")
+            raise ConfigError(tr("server.token ne sme biti prazan", "server.token must not be empty"))
         return value.strip()
     if name == "gpu_layers" and section == "llm":
         if value is None or value == "" or (isinstance(value, str) and value.lower() == "auto"):
             return None
         if isinstance(value, bool):
-            raise ConfigError("llm.gpu_layers mora biti broj ili null")
+            raise ConfigError(tr("llm.gpu_layers mora biti broj ili null", "llm.gpu_layers must be a number or null"))
         try:
             iv = int(value)
         except (TypeError, ValueError) as exc:
-            raise ConfigError("llm.gpu_layers mora biti broj ili null") from exc
+            raise ConfigError(tr("llm.gpu_layers mora biti broj ili null", "llm.gpu_layers must be a number or null")) from exc
         lo, hi = _INT_RANGES[key]
         if not lo <= iv <= hi:
-            raise ConfigError(f"llm.gpu_layers mora biti u opsegu {lo}..{hi}")
+            raise ConfigError(tr(f"llm.gpu_layers mora biti u opsegu {lo}..{hi}", f"llm.gpu_layers must be in range {lo}..{hi}"))
         return iv
     if isinstance(default, bool):
         if isinstance(value, bool):
@@ -145,39 +146,39 @@ def _coerce_value(section: str, name: str, value: Any, default: Any) -> Any:
             return bool(value)
         if isinstance(value, str) and value.strip().lower() in ("true", "false", "1", "0", "da", "ne"):
             return value.strip().lower() in ("true", "1", "da")
-        raise ConfigError(f"{section}.{name} mora biti true/false")
+        raise ConfigError(tr(f"{section}.{name} mora biti true/false", f"{section}.{name} must be true/false"))
     if isinstance(default, int):
         if isinstance(value, bool):
-            raise ConfigError(f"{section}.{name} mora biti broj")
+            raise ConfigError(tr(f"{section}.{name} mora biti broj", f"{section}.{name} must be a number"))
         try:
             iv = int(value)
         except (TypeError, ValueError) as exc:
-            raise ConfigError(f"{section}.{name} mora biti broj") from exc
+            raise ConfigError(tr(f"{section}.{name} mora biti broj", f"{section}.{name} must be a number")) from exc
         if key in _INT_RANGES:
             lo, hi = _INT_RANGES[key]
             if not lo <= iv <= hi:
-                raise ConfigError(f"{section}.{name} mora biti u opsegu {lo}..{hi}")
+                raise ConfigError(tr(f"{section}.{name} mora biti u opsegu {lo}..{hi}", f"{section}.{name} must be in range {lo}..{hi}"))
         return iv
     if isinstance(default, float):
         if isinstance(value, bool):
-            raise ConfigError(f"{section}.{name} mora biti broj")
+            raise ConfigError(tr(f"{section}.{name} mora biti broj", f"{section}.{name} must be a number"))
         try:
             fv = float(value)
         except (TypeError, ValueError) as exc:
-            raise ConfigError(f"{section}.{name} mora biti broj") from exc
+            raise ConfigError(tr(f"{section}.{name} mora biti broj", f"{section}.{name} must be a number")) from exc
         if key in _FLOAT_RANGES:
             lo, hi = _FLOAT_RANGES[key]
             if not lo <= fv <= hi:
-                raise ConfigError(f"{section}.{name} mora biti u opsegu {lo}..{hi}")
+                raise ConfigError(tr(f"{section}.{name} mora biti u opsegu {lo}..{hi}", f"{section}.{name} must be in range {lo}..{hi}"))
         return fv
     # string
     if value is None:
-        raise ConfigError(f"{section}.{name} ne sme biti null")
+        raise ConfigError(tr(f"{section}.{name} ne sme biti null", f"{section}.{name} must not be null"))
     sv = str(value)
     if key == ("llm", "backend") and sv not in LLM_BACKENDS:
-        raise ConfigError(f"llm.backend mora biti jedan od: {', '.join(LLM_BACKENDS)}")
+        raise ConfigError(tr(f"llm.backend mora biti jedan od: {', '.join(LLM_BACKENDS)}", f"llm.backend must be one of: {', '.join(LLM_BACKENDS)}"))
     if key == ("tts", "engine") and sv not in TTS_ENGINES:
-        raise ConfigError(f"tts.engine mora biti jedan od: {', '.join(TTS_ENGINES)}")
+        raise ConfigError(tr(f"tts.engine mora biti jedan od: {', '.join(TTS_ENGINES)}", f"tts.engine must be one of: {', '.join(TTS_ENGINES)}"))
     if section == "parental" and name in ("bedtime_start", "bedtime_end"):
         return _check_hhmm(sv, f"parental.{name}")
     return sv
@@ -187,7 +188,7 @@ def _coerce_value(section: str, name: str, value: Any, default: Any) -> Any:
 class Config:
     version: int = CONFIG_VERSION
     setup_complete: bool = False
-    language: str = "sr"
+    language: str = "en"
     server: ServerConfig = field(default_factory=ServerConfig)
     llm: LLMConfig = field(default_factory=LLMConfig)
     stt: STTConfig = field(default_factory=STTConfig)
@@ -232,25 +233,25 @@ class Config:
     def apply_update(self, patch: dict[str, Any]) -> "Config":
         """Primeni delimičnu izmenu (validira; nepoznata polja ignoriši)."""
         if not isinstance(patch, dict):
-            raise ConfigError("patch mora biti objekat")
+            raise ConfigError(tr("patch mora biti objekat", "patch must be an object"))
         # prvo validiraj sve u kopiju, pa zameni (atomarnost izmene)
         new = self.copy()
         for key, value in patch.items():
             if key in ("setup_complete", "language"):
                 if key == "setup_complete":
                     if not isinstance(value, bool):
-                        raise ConfigError("setup_complete mora biti true/false")
+                        raise ConfigError(tr("setup_complete mora biti true/false", "setup_complete must be true/false"))
                     new.setup_complete = value
                 else:
                     if not isinstance(value, str) or not value.strip():
-                        raise ConfigError("language ne sme biti prazan")
+                        raise ConfigError(tr("language ne sme biti prazan", "language must not be empty"))
                     new.language = value.strip()
                 continue
             typ = _NESTED_TYPES.get(key)
             if typ is None:
                 continue
             if not isinstance(value, dict):
-                raise ConfigError(f"{key} mora biti objekat")
+                raise ConfigError(tr(f"{key} mora biti objekat", f"{key} must be an object"))
             section_obj = getattr(new, key)
             defaults = typ()
             allowed = {f.name: getattr(defaults, f.name) for f in fields(typ)}

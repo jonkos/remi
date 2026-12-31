@@ -322,3 +322,6 @@ a.btn:hover { filter: brightness(1.08); text-decoration: none; }
 .recent-item:last-child { border-bottom: 0; }
 .recent-item .who { font-size: 12px; color: var(--mut); margin-bottom: 2px; }
 .recent-item .txt { font-size: 14.5px; color: var(--fg); white-space: pre-wrap; word-break: break-word; }
+
+.lang-switch { margin-top: 6px; }
+.lang-switch a { color: inherit; }

@@ -156,12 +156,27 @@ def test_activate_errors(tmp_path, creem):
 
     with pytest.raises(LicenseError) as exc2:
         mgr.activate("OTHER")
-    assert "nije za Remi OS Pro" in str(exc2.value)
+    assert "not for the Remi OS Pro product" in str(exc2.value)
     assert mgr.status()["state"] == "none"
 
     with pytest.raises(LicenseError) as exc3:
         mgr.activate("   ")
-    assert "Unesi" in str(exc3.value)
+    assert "Enter a license key." in str(exc3.value)
+
+
+def test_license_messages_follow_language(tmp_path, creem):
+    from remi_os.i18n import reset_language, set_language
+
+    mgr, _paths = _manager(tmp_path)
+    token = set_language("sr")
+    try:
+        assert "licencnog kljuca" in mgr.status()["message"]
+        with pytest.raises(LicenseError) as exc:
+            mgr.activate("OTHER")
+        assert "nije za Remi OS Pro" in str(exc.value)
+    finally:
+        reset_language(token)
+    assert "No license key" in mgr.status()["message"]
 
 
 def test_validate_active_disabled_and_notfound(tmp_path, creem):

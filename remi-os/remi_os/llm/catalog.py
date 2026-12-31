@@ -11,6 +11,7 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 from ..hardware import HardwareInfo
+from ..i18n import current_language
 
 
 @dataclass(frozen=True)
@@ -39,7 +40,16 @@ class ModelInfo:
     def as_dict(self) -> dict[str, Any]:
         d = asdict(self)
         d.update({"size_gb": self.size_gb, "url": self.url})
+        if current_language() == "en" and self.id in _DESCRIPTIONS_EN:
+            d["description"] = _DESCRIPTIONS_EN[self.id]
         return d
+
+
+_DESCRIPTIONS_EN: dict[str, str] = {
+    "qwen3-1.7b-q4": "Lightest model: runs on older computers without a graphics card.",
+    "qwen3-4b-q4": "Recommended model for most computers: fast, smart and good enough for a conversation with a child.",
+    "qwen3-8b-q4": "Better answer and story quality; needs 12 GB RAM or 6+ GB VRAM.",
+}
 
 
 MODELS: list[ModelInfo] = [

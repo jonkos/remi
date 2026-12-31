@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remi OS — Robot simulator</title>
+<link rel="stylesheet" href="/static/style.css">
+<meta name="theme-color" content="#10131a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Remi">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="/static/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<style>
+  .sim-face { font-size: 76px; line-height: 1; text-align: center; margin: 6px 0 2px; }
+  .sim-state { text-align: center; color: #9aa4b8; margin-bottom: 10px; }
+  .sim-log { max-height: 44vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 8px 0; }
+  .sim-msg { max-width: 86%; padding: 8px 12px; border-radius: 12px; background: #181d28; border: 1px solid #232a38; white-space: pre-wrap; }
+  .sim-msg.user { align-self: flex-end; background: #243047; }
+  .sim-msg.assistant { align-self: flex-start; }
+  .sim-msg.sys { align-self: center; font-size: 12.5px; color: #9aa4b8; background: transparent; border: 0; padding: 2px 4px; }
+  .sim-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .sim-row input[type="text"], .sim-row input[type="password"] { flex: 1; min-width: 160px; }
+  #simMic.recording { background: #b3261e; color: #fff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Remi <span class="accent">OS</span> — Robot simulator</h1>
+    <p class="sub">A computer or phone as a robot: the same WebSocket protocol as ESP32 (16 kHz PCM audio). Everything stays on your computer.</p>
+  </header>
+
+  <section class="card">
+    <div id="simFace" class="sim-face" aria-hidden="true">🙂</div>
+    <div id="simState" class="sim-state">not connected</div>
+    <div class="sim-row">
+      <label for="simToken" class="muted small">Token</label>
+      <input id="simToken" type="password" autocomplete="off" placeholder="token from the wizard">
+      <button id="simConnect" type="button" class="btn primary">Connect</button>
+      <span id="simStatus" class="muted small" role="status" aria-live="polite">Enter the token and connect.</span>
+    </div>
+    <p class="muted small">The token is read from the link (<code>/sim?token=...</code>) or entered manually; it is saved in this browser.</p>
+  </section>
+
+  <section class="card">
+    <h2>Conversation</h2>
+    <div id="simLog" class="sim-log" aria-live="polite"></div>
+    <div class="sim-row">
+      <input id="simText" type="text" placeholder="Write a message to Remi…" autocomplete="off" enterkeyhint="send">
+      <button id="simSend" type="button" class="btn primary">Send</button>
+      <button id="simMic" type="button" class="btn secondary">Hold and speak</button>
+    </div>
+    <p id="simMicHint" class="muted small">The microphone works on <code>http://127.0.0.1</code> (localhost) or over HTTPS; over plain LAN http the browser blocks the microphone, so use text instead.</p>
+  </section>
+
+  <p class="muted small">You can also open the same page on a phone (same Wi-Fi): 
+  <code>http://&lt;computer-IP&gt;:8770/sim?token=...</code>. Add it to the home screen to make it feel like an app.</p>
+</div>
+<script src="/static/sim.en.js"></script>
+</body>
+</html>

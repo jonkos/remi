@@ -16,7 +16,7 @@ Skript sam podize:
   companion panel; ubacuje uvodnu/odjavnu slajd kartu; sklapa MP4 (H.264/AAC) + poster.
 
 Napomena: automatska Piper naracija (bez --no-voice) nije dovoljno dobra za finalni video;
-preporuceno je --no-voice pa ljudski glas/titlovi u montazi (vidi docs/VIDEO.md).
+preporuceno je --no-voice pa ljudski glas/titlovi u montazi.
 """
 
 from __future__ import annotations

@@ -28,7 +28,7 @@
 | `site/flash/` | One-click ESP32 firmware flasher (ESP Web Tools) and the factory image |
 | `ios/` | `RemiCompanionKit` — Swift package for the future iOS companion app (pairing QR parser, companion API client, Codable models, tests; builds with `swift test` on macOS) |
 | `server/` | Legacy single-file Remi server; superseded by `remi-os/`, kept for reference |
-| `docs/` | `REMiOS.md` (architecture), `PROTOCOL.md` (robot↔host protocol), `PLATFORMS.md` (platform/hardware support and iOS plan), `IOS.md` (iOS companion/brain handoff), `BOM.md` (bill of materials) |
+| `docs/` | `REMiOS.md` (architecture), `PROTOCOL.md` (robot↔host protocol), `PLATFORMS.md` (platform/hardware support and iOS plan), `IOS.md` (iOS companion/brain handoff), `BOM.md` (bill of materials), `RELEASE_TEST_CHECKLIST.md` (real-device Windows/RPi/ESP32 test checklist) |
 
 **Not included in this repository:** LLM model weights (GGUF), Piper voice files, TTS voice
 samples, and internal business/marketing notes. Models and voices are downloaded by the Remi OS
@@ -52,6 +52,10 @@ pytest -q                                  # tests
   `remi-os/bin/` (or use Ollama / LM Studio / a remote OpenAI-compatible endpoint).
 - The setup wizard downloads a model (Qwen3 GGUF catalog), prepares the STT model, tests the
   brain and voice, and shows a QR code to pair the robot.
+- The web UI defaults to **English**; Serbian is available via `config.json`
+  (`"language": "sr"`) or `?lang=sr` (the footer of the wizard and panel has an English/Srpski
+  switch). The robot's voice, persona and STT language are still Serbian in this preview; CLI
+  output is Serbian as well.
 - The web UI is a PWA (`manifest.webmanifest` + icons). The wizard shows a QR for the **parent
   panel on a phone**: `/companion?token=...` (Safari/Chrome on the same Wi-Fi, add to home
   screen); its LAN API `/api/companion/*` is token-protected, while `/setup`, `/panel` and
@@ -82,7 +86,8 @@ the `RemiOS-Setup-windows` artifact, a **silent install/uninstall smoke test** p
 clean uninstall), and a **headless browser wizard smoke** runs against the installed server
 (wizard with a fake local LLM, robot profile selection, companion QR and `/companion` panel).
 A manual GUI install test on a real home network (UAC prompt, SmartScreen, model download in
-the wizard, robot over LAN) is still to be done. See `remi-os/README.md`.
+the wizard, robot over LAN) is still to be done — follow
+[`docs/RELEASE_TEST_CHECKLIST.md`](docs/RELEASE_TEST_CHECKLIST.md). See `remi-os/README.md`.
 
 ### Raspberry Pi / Linux
 

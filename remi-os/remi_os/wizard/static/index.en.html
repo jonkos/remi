@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remi OS — Setup</title>
+<link rel="stylesheet" href="/static/style.css">
+<meta name="theme-color" content="#10131a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Remi">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="/static/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+</head>
+<body>
+<div class="wrap wizard">
+
+  <header>
+    <h1>Remi <span class="accent">OS</span> — setup</h1>
+    <p class="sub">A local brain for a robot companion. No cloud, no accounts.</p>
+  </header>
+
+  <!-- Traka da je podešavanje već završeno -->
+  <div id="doneBanner" class="banner done" hidden>
+    Setup is already complete. You can go through the steps again or open the
+    <a href="/panel">parent panel</a>.
+  </div>
+
+  <!-- Indicacija koraka -->
+  <ol id="stepper" class="stepper" aria-label="Setup steps">
+    <li data-step="1"><span class="num">1</span>Welcome</li>
+    <li data-step="2"><span class="num">2</span>Robot brain</li>
+    <li data-step="3"><span class="num">3</span>Download and start</li>
+    <li data-step="4"><span class="num">4</span>Test and voice</li>
+    <li data-step="5"><span class="num">5</span>Connect the robot</li>
+  </ol>
+  <div id="progress" class="progress" role="progressbar"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"
+       aria-label="Setup progress"><div id="progressFill"></div></div>
+  <p id="progressLabel" class="progress-label">Step 1 of 5</p>
+
+  <!-- Globalne poruke (aria-live) -->
+  <div id="msg" class="msg" role="status" aria-live="polite"></div>
+
+  <main id="steps">
+
+    <!-- ============ Korak 1: Dobrodošli ============ -->
+    <section id="step-1" class="step-section" aria-labelledby="h-step-1">
+      <h2 id="h-step-1">Welcome to Remi OS</h2>
+      <div class="card">
+        <p class="fg">Remi OS turns this computer into a <b>local brain</b> for a robot companion: a child's voice → speech recognition → local AI model → spoken answer.</p>
+        <p>Everything happens <b>on this computer</b> — voice recordings, models and conversation memory never leave your computer. No cloud, no accounts, no subscription.</p>
+        <p>Check the hardware we detected:</p>
+        <div id="hwSummary" aria-live="polite"><p class="muted">Detecting hardware…</p></div>
+      </div>
+    </section>
+
+    <!-- ============ Korak 2: Mozak robota ============ -->
+    <section id="step-2" class="step-section" aria-labelledby="h-step-2">
+      <h2 id="h-step-2">Robot brain</h2>
+      <p class="muted">Choose where the AI model that answers questions will run.</p>
+
+      <fieldset class="backend-field">
+        <legend class="visually-hidden">AI model source</legend>
+
+        <!-- Ugrađeni model -->
+        <label class="opt-card" data-backend="builtin">
+          <input type="radio" name="backend" value="builtin">
+          <span class="title">Built-in model (recommended)</span>
+          <span class="meta">The model is downloaded and runs on this computer (llama.cpp).</span>
+        </label>
+        <div id="builtinModels" class="subpanel" hidden>
+          <p class="muted small">Available models (auto-selected for your hardware):</p>
+          <div id="builtinList" aria-live="polite"><p class="muted">Loading the model catalogue…</p></div>
+        </div>
+
+        <!-- Ollama -->
+        <label class="opt-card" data-backend="ollama">
+          <input type="radio" name="backend" value="ollama">
+          <span class="title">Ollama</span>
+          <span class="meta">If you already run Ollama on this computer.</span>
+        </label>
+        <div id="ollamaPanel" class="subpanel" hidden>
+          <p id="ollamaStatus" class="muted small" aria-live="polite"></p>
+          <div id="ollamaSelectWrap" hidden>
+            <label for="ollamaModel">Model</label>
+            <select id="ollamaModel"></select>
+          </div>
+          <div id="ollamaInputWrap">
+            <label for="ollamaModelInput">Model name</label>
+            <input id="ollamaModelInput" type="text" placeholder="e.g. qwen2.5:3b">
+          </div>
+        </div>
+
+        <!-- LM Studio -->
+        <label class="opt-card" data-backend="lmstudio">
+          <input type="radio" name="backend" value="lmstudio">
+          <span class="title">LM Studio</span>
+          <span class="meta">If you use an LM Studio server on this computer.</span>
+        </label>
+        <div id="lmstudioPanel" class="subpanel" hidden>
+          <p id="lmstudioStatus" class="muted small" aria-live="polite"></p>
+          <div id="lmstudioSelectWrap" hidden>
+            <label for="lmstudioModel">Model</label>
+            <select id="lmstudioModel"></select>
+          </div>
+          <div id="lmstudioInputWrap">
+            <label for="lmstudioModelInput">Model name</label>
+            <input id="lmstudioModelInput" type="text" placeholder="e.g. local-model">
+          </div>
+        </div>
+
+        <!-- Remote -->
+        <label class="opt-card" data-backend="remote">
+          <input type="radio" name="backend" value="remote">
+          <span class="title">Another server (remote)</span>
+          <span class="meta">Any OpenAI-compatible endpoint (e.g. on another machine).</span>
+        </label>
+        <div id="remotePanel" class="subpanel" hidden>
+          <label for="remoteBaseUrl">Base URL</label>
+          <input id="remoteBaseUrl" type="text" placeholder="http://host:8000/v1">
+          <label for="remoteApiKey">API key (optional)</label>
+          <input id="remoteApiKey" type="password" placeholder="leave empty if not required">
+          <label for="remoteModel">Model name</label>
+          <input id="remoteModel" type="text" placeholder="e.g. mistral-7b">
+        </div>
+      </fieldset>
+    </section>
+
+    <!-- ============ Korak 3: Preuzimanje i pokretanje ============ -->
+    <section id="step-3" class="step-section" aria-labelledby="h-step-3">
+      <h2 id="h-step-3">Download and start</h2>
+      <div id="step3Info" class="card" aria-live="polite">
+        <p class="muted">Loading…</p>
+      </div>
+      <p id="step3Warn" class="warn" hidden>⚠ Continuing without starting the brain — the robot will not be able to answer questions until you fix this (you can start it later from the panel).</p>
+    </section>
+
+    <!-- ============ Korak 4: Test i glas ============ -->
+    <section id="step-4" class="step-section" aria-labelledby="h-step-4">
+      <h2 id="h-step-4">Test and voice</h2>
+
+      <div class="card">
+        <h3>Brain test</h3>
+        <p class="muted">Send a test question to the selected model and check the answer.</p>
+        <button type="button" id="btnTestLlm" class="btn">Test the brain</button>
+        <div id="testResult" aria-live="polite"></div>
+      </div>
+
+      <div class="card">
+        <h3>Voice (TTS)</h3>
+        <label for="ttsEngine">Voice synthesizer</label>
+        <select id="ttsEngine">
+          <option value="piper">Piper (Serbian, recommended)</option>
+          <option value="none">No voice</option>
+        </select>
+        <p id="ttsInfo" class="muted small" aria-live="polite"></p>
+        <div class="row">
+          <button type="button" id="btnTestTts" class="btn">Play voice</button>
+          <span id="ttsStatus" class="muted" aria-live="polite"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Speech recognition (STT)</h3>
+        <p class="muted">The model turns a child's speech into text (faster-whisper, local). Download it now so the first conversation works right away and later works offline.</p>
+        <p id="sttStatus" class="muted small" aria-live="polite"></p>
+        <button type="button" id="btnPrepareStt" class="btn">Prepare speech recognition</button>
+      </div>
+
+      <div class="card consent">
+        <label class="check">
+          <input type="checkbox" id="consentCheck">
+          <span>I am the parent/guardian and I agree that Remi OS stores conversations and memory <b>locally on this computer</b> (nothing is sent to the cloud).</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- ============ Korak 5: Poveži robota ============ -->
+    <section id="step-5" class="step-section" aria-labelledby="h-step-5">
+      <h2 id="h-step-5">Connect the robot</h2>
+
+      <div class="card">
+        <h3>Which robot are you connecting?</h3>
+        <label for="robotProfile">Choose a robot / connection method</label>
+        <select id="robotProfile" aria-describedby="robotProfileDesc"></select>
+        <p id="robotProfileDesc" class="muted small"></p>
+        <ol id="robotSteps" class="steps-list muted"></ol>
+        <p id="robotProfileNote" class="muted small"></p>
+      </div>
+
+      <div class="card" id="qrPairingCard">
+        <h3>Robot pairing (QR for phone)</h3>
+        <ol class="steps-list muted">
+          <li>Turn the robot on; with no Wi-Fi it starts the <b>Remi-Setup</b> (password <b>remi1234</b>).</li>
+          <li>On your phone, connect to <b>Remi-Setup</b>.</li>
+          <li>Scan this QR — it opens the robot portal with the details already filled in; choose the Wi-Fi network and press <b>Save and connect</b>.</li>
+        </ol>
+        <img id="qrImg" class="qr-img" alt="QR code for robot pairing" src="">
+        <p class="muted small">Portal fields: SSID, password, host, port, token. After a restart the robot connects to Wi-Fi and Remi OS by itself.</p>
+      </div>
+
+      <div class="card" id="companionCard">
+        <h3>Parent panel on your phone</h3>
+        <p class="muted small">Scan the QR with a phone on the same Wi-Fi network (Safari or Chrome). The panel opens in the browser and can be added to the home screen (PWA). Access is protected by a token; setup (wizard) still stays on the computer.</p>
+        <img id="companionQr" class="qr-img" alt="QR for the parent panel on a phone">
+        <p><a id="companionLink" href="#" target="_blank" rel="noopener" class="muted small">Open the panel on your phone</a></p>
+      </div>
+
+      <div class="card" id="simCard">
+        <h3>Robot simulator (computer or phone)</h3>
+        <p class="muted small">Try Remi OS without a robot: the <code>/sim</code> page connects over the same WebSocket protocol as the robot. On a computer, both the microphone (push-to-talk) and the speaker work; on a phone over LAN, text works and the microphone requires HTTPS or localhost. Parental limits apply here too.</p>
+        <p><a id="simLink" href="/sim" target="_blank" rel="noopener" class="btn small">Open the simulator</a></p>
+      </div>
+
+      <fieldset class="card">
+        <legend>Manual (advanced)</legend>
+        <p><label for="wsUrl">WS address</label><br>
+          <code id="wsUrl"></code>
+          <button type="button" class="btn small" data-copy="wsUrl">Copy</button></p>
+        <p><label for="apiBase">API base (OpenAI-compatible)</label><br>
+          <code id="apiBase"></code>
+          <button type="button" class="btn small" data-copy="apiBase">Copy</button></p>
+        <p><label for="pairToken">Token</label><br>
+          <code id="pairToken"></code>
+          <button type="button" class="btn small" id="btnShowToken">Show</button>
+          <button type="button" class="btn small" data-copy="pairToken">Copy</button></p>
+        <button type="button" id="btnRotateToken" class="btn danger">New token</button>
+        <p class="muted small">The robot must be on the same Wi-Fi network as this computer.</p>
+      </fieldset>
+
+      <p id="setupError" class="error" role="alert" aria-live="assertive" hidden></p>
+    </section>
+
+  </main>
+
+  <!-- Navigacija -->
+  <nav class="nav">
+    <button type="button" id="btnBack" class="btn secondary">← Back</button>
+    <button type="button" id="btnNext" class="btn primary">Start →</button>
+  </nav>
+
+  <footer class="foot">
+    <p class="muted">All data stays on this computer. <a href="/panel">Parent panel →</a></p>
+    <p class="lang-switch muted small" aria-label="Language"><a href="?lang=en" data-set-lang="en">English</a> · <a href="?lang=sr" data-set-lang="sr">Srpski</a></p>
+  </footer>
+</div>
+
+<script src="/static/app.en.js"></script>
+</body>
+</html>

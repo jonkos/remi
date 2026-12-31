@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remi OS — Parent panel</title>
+<link rel="stylesheet" href="/static/style.css">
+<meta name="theme-color" content="#10131a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Remi">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="/static/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Remi <span class="accent">OS</span> — parent panel</h1>
+    <p class="sub">Usage overview and settings for parents. All data stays on this computer.</p>
+  </header>
+
+  <div id="blockedBanner" class="banner" role="status" aria-live="polite" hidden></div>
+  <div id="msg" class="msg" role="status" aria-live="polite"></div>
+
+  <section class="card">
+    <h2>Today</h2>
+    <table class="kv">
+      <tr><td>Conversation (time)</td><td id="usedText">—</td></tr>
+      <tr><td>Questions / answers</td><td id="turnsText">—</td></tr>
+      <tr><td>Robot wake-ups</td><td id="wakesText">—</td></tr>
+      <tr><td>Remaining today</td><td id="remainingText">—</td></tr>
+    </table>
+    <div class="dl-track"><div id="limitFill"></div></div>
+    <p id="limitText" class="muted"></p>
+  </section>
+
+  <section class="card">
+    <h2>Parental settings</h2>
+    <div class="fields-row">
+      <div>
+        <label for="dailyLimit">Daily limit (minutes, 0 = no limit)</label>
+        <input id="dailyLimit" type="number" min="0" max="1440" step="5" inputmode="numeric">
+      </div>
+      <div>
+        <label for="bedtimeStart">Quiet hours — from</label>
+        <input id="bedtimeStart" type="time">
+      </div>
+      <div>
+        <label for="bedtimeEnd">Quiet hours — until</label>
+        <input id="bedtimeEnd" type="time">
+      </div>
+    </div>
+    <div class="row">
+      <button type="button" id="btnSave" class="btn primary">Save</button>
+      <span id="saveStatus" class="muted" aria-live="polite"></span>
+    </div>
+    <p class="muted small">Quiet hours: the robot does not answer during that period (e.g. 21:00–07:00). If the fields are empty, there are no quiet hours.</p>
+  </section>
+
+  <section class="card">
+    <h2>Recent conversations</h2>
+    <p class="muted small">This data stays on this computer only. The latest questions and answers from today are shown.</p>
+    <div id="recentList" class="scroll-box" aria-live="polite"></div>
+  </section>
+
+  <section class="card">
+    <h2>Robot</h2>
+    <p id="robotsStatus" class="muted small" aria-live="polite"></p>
+    <div class="row">
+      <span class="muted">WebSocket address:</span>
+      <code id="wsUrl"></code>
+      <button type="button" class="btn small secondary" data-copy="wsUrl">Copy</button>
+    </div>
+    <div class="row">
+      <span class="muted">Token:</span>
+      <code id="pairToken"></code>
+      <button type="button" class="btn small secondary" id="btnShowToken">Show</button>
+      <button type="button" class="btn small secondary" data-copy="pairToken">Copy</button>
+    </div>
+    <img id="qrImg" class="qr-img" alt="QR code for robot pairing">
+    <p class="muted small">A phone on the <b>Remi-Setup</b> network scans the QR and opens the robot portal with the details already filled in (host, port, token). Then choose the Wi-Fi network in the portal and save.</p>
+    <button type="button" id="btnRotateToken" class="btn small danger">New token</button>
+  </section>
+
+  <section class="card" id="licenseCard">
+    <h2>Remi OS Pro license</h2>
+    <p class="muted small">Core is free and open source. The Pro license (Creem key) unlocks Pro features as they ship and supports development. One key activates on up to 3 devices; validation also works offline for up to 14 days after the last successful check. Core keeps working without a license.</p>
+    <p id="licenseStatus" class="muted small" aria-live="polite">Loading…</p>
+    <div class="row">
+      <input id="licenseKey" type="text" placeholder="CREEM-XXXXX-XXXXX-XXXXX" autocomplete="off"
+             aria-label="License key" style="flex:1;min-width:220px;width:auto">
+      <button type="button" id="btnLicenseActivate" class="btn primary">Activate</button>
+    </div>
+    <div class="row">
+      <button type="button" id="btnLicenseCheck" class="btn small secondary">Check license</button>
+      <button type="button" id="btnLicenseDeactivate" class="btn small secondary" hidden>Deactivate this device</button>
+    </div>
+    <p class="muted small">You get the key on the purchase confirmation and by email (Creem); if you lose it, look it up in the Creem customer portal.</p>
+  </section>
+
+  <nav class="nav">
+    <button type="button" id="btnRefresh" class="btn secondary">Refresh</button>
+    <a href="/setup" class="btn primary">Setup</a>
+  </nav>
+
+  <footer class="foot">
+    <p class="muted">Remi OS — a local brain for a robot companion.</p>
+    <p class="lang-switch muted small" aria-label="Language"><a href="?lang=en" data-set-lang="en">English</a> · <a href="?lang=sr" data-set-lang="sr">Srpski</a></p>
+  </footer>
+</div>
+<script src="/static/panel.en.js"></script>
+</body>
+</html>

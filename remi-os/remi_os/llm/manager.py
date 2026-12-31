@@ -21,6 +21,7 @@ import httpx
 
 from ..config import Config
 from ..hardware import detect_hardware
+from ..i18n import tr
 from ..paths import AppPaths, bundled_bin_dir
 from .catalog import ModelInfo, get_model
 
@@ -52,7 +53,7 @@ def _creation_flags() -> int:
 def openai_models(base_url: str, api_key: str = "local", timeout: float = 2.5) -> tuple[bool, str, list[str]]:
     """Proveri OpenAI-kompatibilni endpoint: GET {base_url}/models."""
     if not base_url:
-        return False, "base_url nije podesen", []
+        return False, tr("base_url nije podesen", "base_url is not configured"), []
     url = base_url.rstrip("/") + "/models"
     try:
         with httpx.Client(timeout=timeout) as client:
@@ -69,7 +70,7 @@ def openai_models(base_url: str, api_key: str = "local", timeout: float = 2.5) -
                 models.append(str(item["id"]))
         return True, "ok", models
     except Exception as exc:  # noqa: BLE001
-        return False, f"nedostupan ({type(exc).__name__})", []
+        return False, tr(f"nedostupan ({type(exc).__name__})", f"unavailable ({type(exc).__name__})"), []
 
 
 def _ollama_models(base_url: str = "http://127.0.0.1:11434", timeout: float = 2.0) -> list[str] | None:
@@ -159,7 +160,7 @@ class LLMManager:
         running = self._builtin_running() if cfg.backend == "builtin" else None
         if cfg.backend == "builtin" and not running:
             available = False
-            detail = self._last_error or "llama-server nije pokrenut"
+            detail = self._last_error or tr("llama-server nije pokrenut", "llama-server is not running")
         if cfg.backend == "builtin" and running and available and self._last_error:
             self._last_error = ""
         return {
@@ -178,32 +179,32 @@ class LLMManager:
         model_path = self.resolve_model_path()
         detail = []
         if bin_path is None:
-            detail.append("llama-server binar nije pronadjen")
+            detail.append(tr("llama-server binar nije pronadjen", "llama-server binary not found"))
         if model_path is None:
-            detail.append("model nije izabran")
+            detail.append(tr("model nije izabran", "no model selected"))
         elif not model_path.is_file():
-            detail.append(f"model fajl ne postoji: {model_path.name}")
+            detail.append(tr(f"model fajl ne postoji: {model_path.name}", f"model file does not exist: {model_path.name}"))
         out["builtin"] = BackendInfo(
             "builtin", bool(bin_path and model_path and model_path.is_file()),
-            detail="; ".join(detail) or "spremno", base_url=self.config.effective_llm_base_url()
+            detail="; ".join(detail) or tr("spremno", "ready"), base_url=self.config.effective_llm_base_url()
             if self.config.llm.backend == "builtin" else f"http://127.0.0.1:{self.config.llm.port}/v1",
         )
         ollama = _ollama_models()
         out["ollama"] = BackendInfo(
             "ollama", ollama is not None,
-            detail="radi" if ollama is not None else "Ollama nije pronadjena",
+            detail=tr("radi", "running") if ollama is not None else tr("Ollama nije pronadjena", "Ollama not found"),
             models=ollama or [], base_url=OLLAMA_BASE,
         )
         lms_ok, lms_detail, lms_models = openai_models(LMSTUDIO_BASE, "lm-studio", timeout=2.0)
         out["lmstudio"] = BackendInfo(
             "lmstudio", lms_ok,
-            detail="radi" if lms_ok else "LM Studio nije pronadjen",
+            detail=tr("radi", "running") if lms_ok else tr("LM Studio nije pronadjen", "LM Studio not found"),
             models=lms_models, base_url=LMSTUDIO_BASE,
         )
         remote_ok, remote_detail, remote_models = openai_models(self.config.llm.base_url, self.effective_api_key(), timeout=2.0)
         out["remote"] = BackendInfo(
             "remote", remote_ok,
-            detail="radi" if remote_ok else (remote_detail if self.config.llm.base_url else "base_url nije podesen"),
+            detail=tr("radi", "running") if remote_ok else (remote_detail if self.config.llm.base_url else tr("base_url nije podesen", "base_url is not configured")),
             models=remote_models, base_url=self.config.llm.base_url,
         )
         return out
@@ -222,11 +223,11 @@ class LLMManager:
             self._last_error = ""
             bin_path = self.find_llama_server()
             if bin_path is None:
-                self._last_error = "llama-server binar nije pronadjen (bin/llama-server(.exe))."
+                self._last_error = tr("llama-server binar nije pronadjen (bin/llama-server(.exe)).", "llama-server binary not found (bin/llama-server(.exe)).")
                 return False
             model_path = self.resolve_model_path()
             if model_path is None or not model_path.is_file():
-                self._last_error = "Model nije preuzet ili nije izabran."
+                self._last_error = tr("Model nije preuzet ili nije izabran.", "The model is not downloaded or not selected.")
                 return False
             hw = detect_hardware()
             ngl = cfg.gpu_layers
@@ -258,14 +259,14 @@ class LLMManager:
                     stdin=subprocess.DEVNULL, creationflags=_creation_flags(),
                 )
             except Exception as exc:  # noqa: BLE001
-                self._last_error = f"Ne mogu da pokrenem llama-server: {exc}"
+                self._last_error = tr(f"Ne mogu da pokrenem llama-server: {exc}", f"Cannot start llama-server: {exc}")
                 self._proc = None
                 return False
         if not wait:
             return True
         ok = self._wait_ready(timeout)
         if not ok and not self._last_error:
-            self._last_error = ("llama-server se nije podigao na vreme"
+            self._last_error = (tr("llama-server se nije podigao na vreme", "llama-server did not start in time")
                                 + self._log_tail())
         return ok
 
@@ -276,10 +277,10 @@ class LLMManager:
             proc = self._proc
             if proc is None:
                 # stop_backend je u medjuvremenu zaustavio proces
-                self._last_error = "llama-server je zaustavljen"
+                self._last_error = tr("llama-server je zaustavljen", "llama-server was stopped")
                 return False
             if proc.poll() is not None:
-                self._last_error = f"llama-server je izasao (kod {proc.returncode})" + self._log_tail()
+                self._last_error = tr(f"llama-server je izasao (kod {proc.returncode})", f"llama-server exited (code {proc.returncode})") + self._log_tail()
                 return False
             try:
                 r = httpx.get(base + "/health", timeout=1.5)
@@ -329,12 +330,12 @@ class LLMManager:
     def test_chat(self, prompt: str = "Zdravo! Predstavi se u jednoj kratkoj recenici.", timeout: float = 120.0) -> dict[str, Any]:
         base = self.effective_base_url()
         if not base:
-            return {"ok": False, "reply": "", "error": "LLM base_url nije podesen."}
+            return {"ok": False, "reply": "", "error": tr("LLM base_url nije podesen.", "LLM base_url is not configured.")}
         model = self.effective_model()
         if self.config.llm.backend == "builtin" and not self._builtin_running():
             ok = self.start_backend(wait=True, timeout=150.0)
             if not ok:
-                return {"ok": False, "reply": "", "error": self._last_error or "llama-server nije pokrenut."}
+                return {"ok": False, "reply": "", "error": self._last_error or tr("llama-server nije pokrenut.", "llama-server is not running.")}
         payload = {
             "model": model or "local",
             "messages": [
@@ -354,7 +355,7 @@ class LLMManager:
                     headers={"Authorization": f"Bearer {self.effective_api_key()}"},
                 )
             if r.status_code != 200:
-                return {"ok": False, "reply": "", "error": f"LLM je vratio HTTP {r.status_code}: {r.text[:200]}"}
+                return {"ok": False, "reply": "", "error": tr(f"LLM je vratio HTTP {r.status_code}: {r.text[:200]}", f"LLM returned HTTP {r.status_code}: {r.text[:200]}")}
             data = r.json()
             reply = ""
             try:
@@ -362,9 +363,9 @@ class LLMManager:
             except Exception:  # noqa: BLE001
                 reply = ""
             if not reply:
-                return {"ok": False, "reply": "", "error": "LLM je vratio prazan odgovor."}
+                return {"ok": False, "reply": "", "error": tr("LLM je vratio prazan odgovor.", "LLM returned an empty answer.")}
             return {"ok": True, "reply": reply, "error": ""}
         except httpx.TimeoutException:
-            return {"ok": False, "reply": "", "error": "LLM nije odgovorio na vreme (timeout)."}
+            return {"ok": False, "reply": "", "error": tr("LLM nije odgovorio na vreme (timeout).", "LLM did not answer in time (timeout).")}
         except Exception as exc:  # noqa: BLE001
-            return {"ok": False, "reply": "", "error": f"LLM greska: {exc}"}
+            return {"ok": False, "reply": "", "error": tr(f"LLM greska: {exc}", f"LLM error: {exc}")}

@@ -71,7 +71,7 @@ RemiOS/
 {
   "version": 1,
   "setup_complete": false,
-  "language": "sr",
+  "language": "en",                     // jezik UI-a: en | sr (podrazumevano en)
   "server": { "host": "0.0.0.0", "port": 8770, "token": "<random, generisan pri prvom startu>" },
   "llm": {
     "backend": "builtin",        // builtin | ollama | lmstudio | remote
@@ -94,6 +94,14 @@ RemiOS/
 ```
 
 - `base_url` za `builtin`/`ollama`/`lmstudio` se izvodi; `remote` ga mora imati.
+- `language` je jezik **UI-a** (wizard/panel/simulator + poruke API-ja): podrazumevano `en`.
+  Može se zameniti po zahtevu: `?lang=en|sr` ili header `X-Remi-Lang` (prednost: `?lang` >
+  header > `config.json`). Static EN fajlovi (`*.en.html`/`*.en.js`) se generišu iz srpskih
+  izvora skriptom `remi-os/scripts/build_ui_en.py` (test `tests/test_i18n.py` proverava
+  sinhronizaciju). Srpski ostaje izvor u kodu i za `language: "sr"`.
+  **Napomena:** `stt.language` (`sr`) i robotska persona/glas (`engine.py`, Piper srpski glas,
+  wake reč „Hej Remi“) nisu deo UI prevoda — robot i dalje govori srpski; CLI (`doctor`/`selftest`)
+  je i dalje na srpskom.
 - Token se menja iz wizard-a (`POST /api/setup/token/rotate`); QR sadrži `ws://<LAN-IP>:8770/ws` + token.
 - Env promene sužavaju se na `REMI_OS_HOME` (test/portable), `REMI_OS_BIN_DIR` i `REMI_OS_MDNS` (0 = bez mDNS-a);
   sve ostalo ide kroz `config.json`.
@@ -278,13 +286,15 @@ pytest -q
 - ✅ Firmware: NVS `remicfg` + portal polja (host/port/token) + prefill link; `pio run`
   prolazi za `remi185` i `remi185_ota`.
 - ✅ Legacy `server/remi_server.py`: ispravljen wake protokol da prihvata i `{"cmd":...}`.
-- ✅ Testovi: `pytest` u `remi-os/` (138 test: config, hardver/katalog, downloader,
+- ✅ Testovi: `pytest` u `remi-os/` (146 test: config, hardver/katalog, downloader,
   manager, wizard/panel API + LAN guard, `/v1` proxy + streaming/SSE i `GET /v1/models`,
   OpenAI Audio API (transcriptions/speech, token, LAN, mp3), `/ws` + tekstualni `ask`,
   engine `process_text` (bez STT-a, prazan tekst, roditeljski blok), simulacija robota
   (`/sim` stranica + pairing `sim_url` + profili), TTS, STT dekodiranje
   (PyAV 44.1 kHz stereo → 16 kHz mono), flasher/factory asseti, install.sh guardovi,
-  fetch_assets tar/symlink/exec + auto-arm64, Linux build/install-service skripte).
+  fetch_assets tar/symlink/exec + auto-arm64, Linux build/install-service skripte,
+  i18n: `tr()` po jeziku zahteva, EN/SR UI stranice, EN sinhronizacija statičkih fajlova,
+  poruke API-ja/licence/robota/kataloga na izabranom jeziku + `?lang`/`X-Remi-Lang` prioritet).
   Ručno/end-to-end: realan 35B llama-server preko `test-llm`, Piper TTS WAV preko API-ja,
   headless Chromium prolaz kroz ceo wizard (remote backend) i panel; realan audio e2e:
   `/v1/audio/speech` (Piper wav 2.8 s + mp3) → `/v1/audio/transcriptions` (faster-whisper tiny) OK.
@@ -298,7 +308,7 @@ pytest -q
   app-u prolazi (faster-whisper, ctranslate2, onnxruntime, piper-tts, zeroconf, Piper sinteza);
   frozen WS e2e (STT tiny → realan 35B LLM → Piper TTS → audio) prolazi; log se piše u
   `<podaci>/logs/remi-os.log`. Windows/Inno faza je verifikovana u GitHub Actions CI-ju (dole).
-- ✅ GitHub Actions CI (`.github/workflows/ci.yml`): Linux testovi (138) + provera aarch64
+- ✅ GitHub Actions CI (`.github/workflows/ci.yml`): Linux testovi (146) + provera aarch64
   wheel-a za RPi (Python 3.11) + `install.sh --no-systemd` test (venv/paket/CLI/unit fajl) +
   headless **browser smoke** (Linux; wizard + companion + simulator `/sim`) + **`ios-swift`**
   (`swift test` na macOS runneru za `ios/RemiCompanionKit`) + **`test-linux-arm64`** (pravi arm64 runner: pytest,
@@ -343,20 +353,30 @@ pytest -q
   naracijom su **odbačeni po feedback-u vlasnika** („AI slop“, narator nije zvučao srpski, sajt
   ne ide na GitHub). GitHub Pages je isključen i workflow `pages.yml` uklonjen; `site/index.html`
   i `site/demo/` su uklonjeni iz repoa; `site/flash/` (flešer) je preveden na engleski;
-  `docs/INSTALL.md` je prepisan na engleski (jednostavno uputstvo). Novi EN-first sajt se priprema
-  van javnog repoa, za sopstveni domen (config sa domenom/brendom/logom/videom, build za bilo koji
-  statički hosting).
-  `docs/VIDEO.md` objašnjava kako se demo i AI spotovi prave na Windowsu (RTX 3060 Ti 8 GB);
-  `remi-os/scripts/record_demo.py` ostaje (sada preporučeno `--no-voice` + ljudski glas).
-  AI spotovi „dete + robot“ (EN/ES/DE/FR) ostaju plan/promptovi u `docs/PROMO.md` i `promo/`.
+  `docs/INSTALL.md` je prepisan na engleski (jednostavno uputstvo). Novi EN-first sajt se
+  priprema van javnog repoa, za sopstveni domen (stranice: početna, instalacija, cene, uslovi
+  korišćenja, privatnost, povraćaj; statički build za bilo koji hosting).
+  `remi-os/scripts/record_demo.py` ostaje (sada preporučeno `--no-voice` + ljudski glas);
+  demo video još nije finalan.
 - ✅ Pro licenca (Creem): `remi_os/license.py` (Creem client license API bez API key-a;
   activate/validate/deactivate; offline grace 14 dana; `data/license.json` chmod 600), rute
   `GET /api/license` + `POST /api/license/activate|validate|deactivate` (samo loopback), kartica
   „Remi OS Pro licenca“ u panelu (skrivena u companion režimu), CLI
   `remi-os license status|activate <KEY>|validate|deactivate`; pri startu servera tiha provera.
-  Core radi bez ključa. Testovi: `tests/test_license.py` (9, lažni Creem server + API + CLI).
-  Ponuda, cene i Creem podešavanje su u internim dokumentima (van javnog repoa).
+  Core radi bez ključa. Testovi: `tests/test_license.py` (10, lažni Creem server + API + CLI + jezik poruka).
+  Ponuda i cene su na sajtu projekta (kada bude objavljen); Core ostaje besplatan i bez ključa.
+- ✅ Engleski UI (podrazumevano) + srpski i dalje dostupan: `remi_os/i18n.py` (`tr()` po
+  request kontekstu; `?lang=` > `X-Remi-Lang` > `config.language`; default `en`), EN stranice
+  `index.en.html`/`panel.en.html`/`sim.en.html` + `*.en.js` (generiše
+  `scripts/build_ui_en.py`, `--check` u testovima), link za jezik u setup/panel footeru
+  (čuva `language` u config kroz `/api/setup/config`; na telefonu/companion-u `?lang=`),
+  engleski prevodi: wizard/panel/simulator UI, API greške, license poruke, robot profili,
+  katalog modela, downloader/STT/LLM manager statusi; `browser_smoke.py` vozi EN UI.
+  Ostaje srpsko: robotski glas/persona/STT jezik (namerno — glas je srpski Piper) i CLI ispis.
+- ✅ Checklist za stvarni hardver: `docs/RELEASE_TEST_CHECKLIST.md` (Windows GUI/UAC/SmartScreen,
+  LAN robot kroz firewall, Linux, RPi Trixie + Bookworm fallback, ESP32 flešovanje, release gate,
+  issue šablon).
 - 🔜 Sledeće: ručni GUI test instalacije na pravoj Windows mašini (UAC dijalog, SmartScreen, model download u wizardu, stvarni LAN robot kroz firewall);
-  test na pravom RPi-u (arm64, systemd --user) i RPi `.img`; test flešovanja na stvarnom ESP32;
-  licencni/atribucioni fajlovi; code signing; Pro/licencni sloj tek posle pilot validacije;
-  iOS companion/brain (vidi PLATFORMS.md).
+  test na pravom RPi-u (arm64, systemd --user) i RPi `.img`; test flešovanja na stvarnom ESP32
+  (po checklisti); licencni/atribucioni fajlovi; code signing; Pro funkcije (multi-child profili
+  i dr.) posle pilot validacije; iOS companion/brain (vidi PLATFORMS.md).

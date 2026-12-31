@@ -4,6 +4,9 @@
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
+  // Jezik stranice dolazi iz <html lang="...">; saljemo ga API-ju da bi poruke bile na istom jeziku.
+  const LANG = (document.documentElement.lang || "").toLowerCase().startsWith("sr") ? "sr" : "en";
+  const LOCALE = LANG === "sr" ? "sr-RS" : "en-US";
   const state = { data: null, timer: null, tokenVisible: false };
   const FORM_IDS = ["dailyLimit", "bedtimeStart", "bedtimeEnd"];
   const params = new URLSearchParams(window.location.search);
@@ -46,7 +49,7 @@
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
-      const headers = {};
+      const headers = { "X-Remi-Lang": LANG };
       if (body !== null) headers["Content-Type"] = "application/json";
       if (TOKEN) headers["Authorization"] = "Bearer " + TOKEN;
       const res = await fetch(path, {
@@ -77,7 +80,7 @@
   function fmtTime(ts) {
     try {
       const d = new Date(ts);
-      return isNaN(d.getTime()) ? String(ts) : d.toLocaleString("sr-RS");
+      return isNaN(d.getTime()) ? String(ts) : d.toLocaleString(LOCALE);
     } catch (_) { return String(ts); }
   }
 
@@ -93,7 +96,7 @@
       if (st.instance_name) text += " · uređaj: " + st.instance_name;
     }
     if (st.pro && st.valid_until) {
-      try { text += " · važi do " + new Date(st.valid_until).toLocaleDateString("sr-RS"); } catch (_) {}
+      try { text += " · važi do " + new Date(st.valid_until).toLocaleDateString(LOCALE); } catch (_) {}
     }
     status.className = "small " + (st.pro ? "ok-text" : "muted");
     status.textContent = text;
@@ -322,6 +325,24 @@
         setMsg("Greška: " + err.message, "err");
       }
     });
+
+    for (const link of document.querySelectorAll("[data-set-lang]")) {
+      link.addEventListener("click", async (ev) => {
+        ev.preventDefault();
+        const lang = link.getAttribute("data-set-lang");
+        let saved = false;
+        if (!TOKEN) {
+          try {
+            await api("/api/setup/config", { method: "POST", body: { language: lang }, timeoutMs: 10000 });
+            saved = true;
+          } catch (_) { /* ostaje ?lang= u URL-u */ }
+        }
+        const url = new URL(window.location.href);
+        if (saved) url.searchParams.delete("lang");
+        else url.searchParams.set("lang", lang);
+        window.location.href = url.toString();
+      });
+    }
 
     window.addEventListener("pagehide", () => {
       if (state.timer) { clearInterval(state.timer); state.timer = null; }

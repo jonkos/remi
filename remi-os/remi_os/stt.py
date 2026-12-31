@@ -7,6 +7,8 @@ import threading
 
 import numpy as np
 
+from .i18n import current_language, set_language, tr
+
 
 def decode_audio_bytes(data: bytes, sampling_rate: int = 16000) -> np.ndarray:
     """WAV/MP3/M4A/OGG/FLAC bajtovi -> mono 16 kHz float32 niz (PyAV).
@@ -82,7 +84,7 @@ class STT:
                 from faster_whisper import WhisperModel
             except ImportError as exc:
                 raise RuntimeError(
-                    "faster-whisper nije instaliran (pip install 'remi-os[stt]')"
+                    tr("faster-whisper nije instaliran (pip install 'remi-os[stt]')", "faster-whisper is not installed (pip install 'remi-os[stt]')")
                 ) from exc
             try:
                 self.paths.whisper_dir.mkdir(parents=True, exist_ok=True)
@@ -94,7 +96,7 @@ class STT:
                 )
             except Exception as exc:  # noqa: BLE001
                 raise RuntimeError(
-                    f"Whisper model '{cfg.model}' nije moguce ucitati: {exc}"
+                    tr(f"Whisper model '{cfg.model}' nije moguce ucitati: {exc}", f"Whisper model '{cfg.model}' could not be loaded: {exc}")
                 ) from exc
             self._model = model
             self._model_key = key
@@ -149,7 +151,7 @@ class STT:
         try:
             from faster_whisper.utils import download_model
         except ImportError as exc:
-            raise RuntimeError("faster-whisper nije instaliran (pip install 'remi-os[stt]')") from exc
+            raise RuntimeError(tr("faster-whisper nije instaliran (pip install 'remi-os[stt]')", "faster-whisper is not installed (pip install 'remi-os[stt]')")) from exc
         self.paths.whisper_dir.mkdir(parents=True, exist_ok=True)
         return str(download_model(model_name, cache_dir=str(self.paths.whisper_dir)))
 
@@ -175,31 +177,35 @@ class STT:
             if self.is_ready():
                 self._prep_state = {
                     "active": False, "model": model_name, "ready": True,
-                    "error": None, "message": "STT model je vec preuzet.",
+                    "error": None, "message": tr("STT model je vec preuzet.", "The STT model is already downloaded."),
                 }
                 return False
             self._prep_state = {
                 "active": True, "model": model_name, "ready": False,
-                "error": None, "message": "Preuzimam STT model (faster-whisper)...",
+                "error": None, "message": tr("Preuzimam STT model (faster-whisper)...", "Downloading the STT model (faster-whisper)..."),
             }
+            lang = current_language()
             self._prep_thread = threading.Thread(
-                target=self._prepare_worker, args=(model_name,), daemon=True, name="remi-stt-prepare"
+                target=self._prepare_worker, args=(model_name, lang), daemon=True, name="remi-stt-prepare"
             )
             self._prep_thread.start()
             return True
 
-    def _prepare_worker(self, model_name: str) -> None:
+    def _prepare_worker(self, model_name: str, lang: str | None = None) -> None:
+        set_language(lang or current_language())
         try:
             self._download_from_hub(model_name)
             with self._prep_lock:
                 self._prep_state.update(
-                    active=False, ready=True, error=None, message="STT model je preuzet."
+                    active=False, ready=True, error=None,
+                    message=tr("STT model je preuzet.", "The STT model is downloaded."),
                 )
         except Exception as exc:  # noqa: BLE001
             with self._prep_lock:
                 self._prep_state.update(
                     active=False, ready=False,
-                    error=str(exc)[:300], message="Greska pri preuzimanju STT modela.",
+                    error=str(exc)[:300],
+                    message=tr("Greska pri preuzimanju STT modela.", "Error while downloading the STT model."),
                 )
 
     def wait_prepare(self, timeout: float | None = None) -> None:

@@ -147,6 +147,19 @@ Sve implementacije moraju da poštuju ovo; robot profili i model katalog su poda
   proizvod), `REMI_CREEM_API` (default `https://api.creem.io`; test `https://test-api.creem.io`),
   `REMI_LICENSE_INSTANCE_NAME` (default hostname).
 
+## 4.3 Jezik UI-a (en/sr)
+
+- `config.json` → `language` (default `en`); po zahtevu se menja sa `?lang=en|sr` ili header-om
+  `X-Remi-Lang: en|sr`; prioritet: `?lang` > `X-Remi-Lang` > `config.language` > `en`.
+- `GET /setup`, `/panel`, `/companion`, `/sim` serviraju `*.en.html` za `en` (srpski `*.html` je
+  izvor i služi za `sr`); EN JS fajlovi su `app.en.js`, `panel.en.js`, `sim.en.js`
+  (`scripts/build_ui_en.py`, `--check` u testovima).
+- API poruke (`detail` u greškama, `message` u statusima/licenci, robot profili, katalog modela)
+  prate jezik zahteva; `/manifest.webmanifest` vraća `lang`/`description` za izabrani jezik.
+- Ostaje neprevedeno (namerno, odvojen sloj): robotski glas/persona i `stt.language` (`sr`),
+  kao i CLI ispis. Robot se i dalje pozdravlja srpskom wake reči „Hej Remi“.
+- Testovi: `tests/test_i18n.py`.
+
 ## 5. Kompatibilnost
 
 - Firmware v4 (ESP32-S3 1.85C-BOX) ↔ Remi OS protocol v1: potvrđeno (testovi `test_ws.py`).

@@ -10,6 +10,7 @@ import urllib.request
 from pathlib import Path
 from typing import Callable
 
+from ..i18n import current_language, set_language, tr
 from ..paths import AppPaths
 from .catalog import ModelInfo, get_model
 
@@ -80,7 +81,7 @@ def download_file(
 
     def _check_cancel() -> None:
         if cancel_event is not None and cancel_event.is_set():
-            raise DownloadCancelled("Preuzimanje je otkazano.")
+            raise DownloadCancelled(tr("Preuzimanje je otkazano.", "The download was cancelled."))
 
     headers = {"User-Agent": user_agent}
     if resume_from > 0:
@@ -95,10 +96,10 @@ def download_file(
                 if sha256 is None or sha256_file(part).lower() == sha256.lower():
                     os.replace(part, dest)
                     return dest
-            raise DownloadError(f"HTTP 416 (opseg nije prihvacen)") from exc
+            raise DownloadError(tr("HTTP 416 (opseg nije prihvacen)", "HTTP 416 (range not satisfiable)")) from exc
         raise DownloadError(f"HTTP {exc.code}: {exc.reason}") from exc
     except urllib.error.URLError as exc:
-        raise DownloadError(f"Ne mogu da se povezem: {exc.reason}") from exc
+        raise DownloadError(tr(f"Ne mogu da se povezem: {exc.reason}", f"Cannot connect: {exc.reason}")) from exc
 
     with resp:
         status = int(getattr(resp, "status", 200) or 200)
@@ -129,7 +130,7 @@ def download_file(
             os.fsync(fh.fileno())
 
     if expected_size is not None and done != expected_size:
-        raise DownloadError(f"Velicina ne odgovara: dobijeno {done}, ocekivano {expected_size}")
+        raise DownloadError(tr(f"Velicina ne odgovara: dobijeno {done}, ocekivano {expected_size}", f"Size mismatch: got {done}, expected {expected_size}"))
     if sha256 is not None:
         got = sha256_file(part)
         if got.lower() != sha256.lower():
@@ -137,7 +138,7 @@ def download_file(
                 part.unlink()
             except OSError:
                 pass
-            raise DownloadError("SHA-256 se ne poklapa; fajl je ostecen i bice ponovo preuzet.")
+            raise DownloadError(tr("SHA-256 se ne poklapa; fajl je ostecen i bice ponovo preuzet.", "SHA-256 mismatch; the file is corrupted and will be downloaded again."))
     os.replace(part, dest)
     return dest
 
@@ -164,7 +165,7 @@ class ModelDownloader:
     def model_path(self, model_id: str) -> Path:
         info = get_model(model_id)
         if info is None:
-            raise DownloadError(f"Nepoznat model: {model_id}")
+            raise DownloadError(tr(f"Nepoznat model: {model_id}", f"Unknown model: {model_id}"))
         return self.paths.models_dir / info.filename
 
     def is_downloaded(self, model_id: str) -> bool:
@@ -186,27 +187,28 @@ class ModelDownloader:
         """Pokreni preuzimanje; vrati True ako je novi download poceo."""
         info = get_model(model_id)
         if info is None:
-            raise DownloadError(f"Nepoznat model: {model_id}")
+            raise DownloadError(tr(f"Nepoznat model: {model_id}", f"Unknown model: {model_id}"))
         with self._lock:
             if self._state.get("active"):
                 if self._state.get("model_id") == model_id:
                     return False
-                raise DownloadError("Drugo preuzimanje je vec u toku.")
+                raise DownloadError(tr("Drugo preuzimanje je vec u toku.", "Another download is already running."))
             if self.is_downloaded(model_id):
                 self._state = {
                     "active": False, "model_id": model_id,
                     "done_bytes": info.size_bytes, "total_bytes": info.size_bytes,
-                    "percent": 100.0, "error": None, "message": "Model je vec preuzet.",
+                    "percent": 100.0, "error": None, "message": tr("Model je vec preuzet.", "The model is already downloaded."),
                 }
                 return False
             self._cancel.clear()
             self._state = {
                 "active": True, "model_id": model_id,
                 "done_bytes": 0, "total_bytes": info.size_bytes,
-                "percent": 0.0, "error": None, "message": "Preuzimam model...",
+                "percent": 0.0, "error": None, "message": tr("Preuzimam model...", "Downloading the model..."),
             }
+            lang = current_language()
             self._thread = threading.Thread(
-                target=self._run, args=(info,), daemon=True, name=f"remi-download-{model_id}"
+                target=self._run, args=(info, lang), daemon=True, name=f"remi-download-{model_id}"
             )
             self._thread.start()
             return True
@@ -222,7 +224,9 @@ class ModelDownloader:
             t.join(timeout)
 
     # ------------------------------------------------------------------ worker
-    def _run(self, info: ModelInfo) -> None:
+    def _run(self, info: ModelInfo, lang: str | None = None) -> None:
+        set_language(lang or current_language())
+
         def on_progress(done: int, total: int | None) -> None:
             with self._lock:
                 self._state["done_bytes"] = done
@@ -244,11 +248,11 @@ class ModelDownloader:
             with self._lock:
                 self._state.update(
                     active=False, done_bytes=info.size_bytes, total_bytes=info.size_bytes,
-                    percent=100.0, error=None, message="Model je preuzet.",
+                    percent=100.0, error=None, message=tr("Model je preuzet.", "The model is downloaded."),
                 )
         except DownloadCancelled:
             with self._lock:
-                self._state.update(active=False, error=None, message="Preuzimanje je otkazano.")
+                self._state.update(active=False, error=None, message=tr("Preuzimanje je otkazano.", "The download was cancelled."))
         except Exception as exc:  # noqa: BLE001 - prikazi korisniku u wizard-u
             with self._lock:
-                self._state.update(active=False, error=str(exc)[:300], message="Greska pri preuzimanju.")
+                self._state.update(active=False, error=str(exc)[:300], message=tr("Greska pri preuzimanju.", "Error while downloading."))
