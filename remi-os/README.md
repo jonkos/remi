@@ -144,7 +144,7 @@ Piper glas), PyInstaller onedir, kopiranje binara/glasa i Inno Setup 6. Rezultat
 `RemiOS-Setup.exe` (~230 MB, artifact `RemiOS-Setup-windows` u Actions-u). Frozen
 `RemiOS.exe selftest` u CI-ju vraća exit 0: UI, persona, qrcode, faster-whisper, ctranslate2,
 onnxruntime, piper-tts, zeroconf, `ffmpeg.exe` i `llama-server.exe` u `bin/`, Piper glas i
-realna TTS sinteza (Piper, ~90 KB PCM). U CI-ju je prošao i tihi install/uninstall test:
+realna TTS sinteza (Piper, ~90 KB PCM). U CI-ju prolazi i headless browser smoke wizarda\n(Windows runner, Edge/Chrome, nad instaliranim serverom) i tihi install/uninstall test:
 instalater exit 0, firewall pravilo za 8770 dodato i uklonjeno, Start meni prečica,
 instalirani `RemiOS.exe selftest` OK (Piper TTS ~92 KB PCM), uninstall briše exe/prečice/pravilo.
 Instalater traži UAC (admin) zbog firewall pravila;
@@ -172,6 +172,19 @@ lokalnom HTTP serveru), LLM manager (lazni OpenAI server), wizard/panel API, Ope
 `/ws` auth i wake tok, engine (wake/tagovi/memorija/upotreba/roditeljski režim), robot
 profili, mDNS, STT priprema i CPU fallback, packaging helperi, CLI i realna Piper sinteza
 (ako je glas dostupan na mašini).
+
+**Browser E2E (headless, opciono; treba `websockets`, dolazi uz `uvicorn[standard]`):**
+```bash
+# terminal 1: svež server
+REMI_OS_HOME=$(mktemp -d) python -m remi_os serve --no-browser --host 127.0.0.1 --port 8796
+# terminal 2:
+python scripts/browser_smoke.py --base-url http://127.0.0.1:8796
+# (browser se auto-detektuje; ili --browser /putanja/do/chrome  /  REMI_BROWSER=...)
+```
+Skript podiže lažni OpenAI server, prolazi ceo wizard (remote backend → „Proveri vezu“,
+test mozga, saglasnost, profil robota, companion QR, završetak) i proverava
+`/companion?token=...` panel (token u localStorage, čist URL). CI ga pokreće na Linuxu i na
+Windowsu (instalirani server, Edge/Chrome).
 
 ## Licencni filter (komplet bez NC/nezvaničnih komponenti)
 

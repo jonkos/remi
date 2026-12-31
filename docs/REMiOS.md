@@ -265,9 +265,10 @@ pytest -q
   frozen WS e2e (STT tiny → realan 35B LLM → Piper TTS → audio) prolazi; log se piše u
   `<podaci>/logs/remi-os.log`. Windows/Inno faza je verifikovana u GitHub Actions CI-ju (dole).
 - ✅ GitHub Actions CI (`.github/workflows/ci.yml`): Linux testovi (91) + `install.sh --no-systemd`
-  test (venv/paket/CLI/unit fajl) + Windows installer build + frozen selftest + tihi install +
-  **runtime API smoke** (health, /setup, /api/setup/state, manifest, test-tts, companion API) +
-  uninstall + artifact `RemiOS-Setup-windows`.
+  test (venv/paket/CLI/unit fajl) + headless **browser wizard smoke** (Linux) + Windows installer
+  build + frozen selftest + tihi install + **runtime API smoke** (health, /setup, /api/setup/state,
+  manifest, test-tts, companion API) + headless **browser wizard smoke** nad instaliranim
+  serverom (Windows, Edge/Chrome) + uninstall + artifact `RemiOS-Setup-windows`.
 - ✅ PWA: `manifest.webmanifest` + ikone (`static/icons/`) + `/manifest.webmanifest` ruta; head meta
   za iOS „Add to Home Screen” (UI je i dalje loopback-only).
 - ✅ Inno Setup: `PrivilegesRequired=admin` (UAC) zbog firewall pravila za 8770.

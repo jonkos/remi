@@ -68,10 +68,12 @@ pinned external tools (`remi-os/packaging/manifest.json`), runs PyInstaller (one
 optional autostart, firewall rule for TCP 8770). The Windows installer is built and smoke-tested in CI
 (GitHub Actions `windows-latest`): the frozen `RemiOS.exe selftest` passes (STT/TTS modules,
 bundled `ffmpeg.exe`/`llama-server.exe`, Piper TTS synthesis), the installer is uploaded as
-the `RemiOS-Setup-windows` artifact, and a **silent install/uninstall smoke test** passes
+the `RemiOS-Setup-windows` artifact, a **silent install/uninstall smoke test** passes
 (firewall rule for TCP 8770 added and removed, Start-menu shortcut, installed-app selftest,
-clean uninstall). A manual GUI install test on a real home network (UAC prompt, SmartScreen,
-model download in the wizard, robot over LAN) is still to be done. See `remi-os/README.md`.
+clean uninstall), and a **headless browser wizard smoke** runs against the installed server
+(wizard with a fake local LLM, robot profile selection, companion QR and `/companion` panel).
+A manual GUI install test on a real home network (UAC prompt, SmartScreen, model download in
+the wizard, robot over LAN) is still to be done. See `remi-os/README.md`.
 
 ### Raspberry Pi / Linux
 
