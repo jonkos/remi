@@ -65,9 +65,11 @@ pinned external tools (`remi-os/packaging/manifest.json`), runs PyInstaller (one
 `dist\RemiOS\voices\piper\`, then builds the Inno Setup installer (Start-menu/desktop shortcuts,
 optional autostart, firewall rule for TCP 8770). The Windows installer is built and smoke-tested in CI
 (GitHub Actions `windows-latest`): the frozen `RemiOS.exe selftest` passes (STT/TTS modules,
-bundled `ffmpeg.exe`/`llama-server.exe`, Piper TTS synthesis) and the installer is uploaded as
-the `RemiOS-Setup-windows` artifact; a manual install test on a real Windows machine is still
-to be done (UAC prompt, SmartScreen, firewall). See `remi-os/README.md`.
+bundled `ffmpeg.exe`/`llama-server.exe`, Piper TTS synthesis), the installer is uploaded as
+the `RemiOS-Setup-windows` artifact, and a **silent install/uninstall smoke test** passes
+(firewall rule for TCP 8770 added and removed, Start-menu shortcut, installed-app selftest,
+clean uninstall). A manual GUI install test on a real home network (UAC prompt, SmartScreen,
+model download in the wizard, robot over LAN) is still to be done. See `remi-os/README.md`.
 
 ### Raspberry Pi / Linux
 
