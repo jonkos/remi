@@ -33,6 +33,7 @@ Base dependencies (`remi-os/pyproject.toml`), license per package metadata:
 | httpx | BSD-3-Clause |
 | qrcode | BSD-3-Clause |
 | zeroconf | LGPL-2.1-or-later |
+| python-multipart | Apache-2.0 (form parsing for `/v1/audio/transcriptions`) |
 | fastapi / starlette / pydantic transitive deps | MIT / BSD / MIT |
 
 Optional extras (`pip install -e ".[stt,tts]"`):

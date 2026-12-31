@@ -162,6 +162,28 @@ jobs:
             Write-Host "wav bytes: $len"
             if ($len -lt 1000) { throw "wav too small" }
             $token = $st.pairing.token
+            $apiHeaders = @{ Authorization = "Bearer $token" }
+            $speech = Invoke-WebRequest -Method Post "http://127.0.0.1:8795/v1/audio/speech" -Headers $apiHeaders -Body '{"input":"Zdravo","response_format":"wav"}' -ContentType "application/json" -TimeoutSec 120 -UseBasicParsing
+            $wavLen = $speech.RawContentLength
+            if (-not $wavLen) { $wavLen = $speech.Content.Length }
+            Write-Host "audio speech wav bytes: $wavLen"
+            if ($speech.StatusCode -ne 200 -or $wavLen -lt 1000) { throw "audio speech wav failed ($($speech.StatusCode), $wavLen)" }
+            $mp3 = Invoke-WebRequest -Method Post "http://127.0.0.1:8795/v1/audio/speech" -Headers $apiHeaders -Body '{"input":"Zdravo","response_format":"mp3"}' -ContentType "application/json" -TimeoutSec 120 -UseBasicParsing
+            $mp3Len = $mp3.RawContentLength
+            if (-not $mp3Len) { $mp3Len = $mp3.Content.Length }
+            Write-Host "audio speech mp3 bytes: $mp3Len"
+            if ($mp3.StatusCode -ne 200 -or $mp3Len -lt 500) { throw "audio speech mp3 failed ($($mp3.StatusCode), $mp3Len) - ffmpeg u paketu?" }
+            # multipart/urlencoded parsiranje bez fajla -> 400 (dokaz da je python-multipart u paketu)
+            $trCode = 0
+            try {
+              Invoke-WebRequest -Method Post "http://127.0.0.1:8795/v1/audio/transcriptions" -Headers $apiHeaders -Form @{ language = "sr" } -TimeoutSec 30 -UseBasicParsing | Out-Null
+              $trCode = 200
+            } catch {
+              $resp = $_.Exception.Response
+              if ($resp) { $trCode = [int]$resp.StatusCode }
+            }
+            Write-Host "transcriptions without file -> $trCode"
+            if ($trCode -ne 400) { throw "ocekivan 400 za transcriptions bez fajla, dobijen $trCode" }
             $comp = Invoke-RestMethod "http://127.0.0.1:8795/api/companion/state" -Headers @{ Authorization = "Bearer $token" } -TimeoutSec 30
             Write-Host "companion state: limit=$($comp.daily_limit_min) recent=$($comp.recent.Count)"
             if ($comp.daily_limit_min -lt 0) { throw "companion state invalid" }

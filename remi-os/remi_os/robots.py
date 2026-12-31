@@ -85,8 +85,12 @@ ROBOT_PROFILES: list[RobotProfile] = [
             "Upiši Base URL: {api_base}",
             "Upiši API key / token: {token}",
             "Za model upiši bilo koji naziv (npr. {model}) — proxy uvek koristi model izabran u Remi OS-u.",
+            "Ako robot koristi i OpenAI Audio API (Whisper/TTS), uključi ga — radi na /v1/audio/transcriptions "
+            "i /v1/audio/speech sa istim tokenom (lokalni faster-whisper i Piper).",
         ),
         notes=("Na /v1 važi sirov model: naša persona, pravila i roditeljski režim se ne primenjuju. "
+               "Podržani su i /v1/audio/transcriptions (json/text) i /v1/audio/speech (wav/pcm/mp3) — "
+               "za firmware-e koji zovu OpenAI Whisper/TTS umesto WS protokola. "
                "Ako robot traži sopstveni protokol (npr. Xiaozhi WS/MQTT), potreban je adapter — još nije podržan."),
     ),
     RobotProfile(

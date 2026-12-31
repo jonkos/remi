@@ -140,6 +140,15 @@ Port `server/remi_server.py` u `remi_os.engine` sa istim protokolom i ponašanje
 
 - Server izlaže `POST /v1/chat/completions` (stream i non-stream) ka izabranom LLM backendu;
   zahteva `Authorization: Bearer <token>` ili query token (isto kao robot).
+- **Audio adapter** (za firmware-e koji zovu OpenAI Whisper/TTS API):
+  - `POST /v1/audio/transcriptions` — multipart `file` → lokalni faster-whisper;
+    `response_format=json` (default, `{"text": ...}`) ili `text`, opciono `language`.
+  - `POST /v1/audio/speech` — `{"input": ..., "response_format": "wav|pcm|mp3"}` → lokalni Piper;
+    `wav` (default, 16 kHz mono s16le) i `pcm` bez ikakvih alata, `mp3` preko ffmpeg-a (503 ako
+    ga nema). `input` max 4096 znakova.
+  - Dekodiranje uploadovanog audio fajla radi `remi_os.stt.decode_audio_bytes` (PyAV direktno,
+    bez `faster_whisper.audio.decode_audio` jer njen `metadata_errors` kwarg puca na PyAV ≥ 19).
+  - Isti token/LAN režim kao `/v1`; kao i `/v1`, sirovo (bez persone i roditeljskog režima).
 - Time „gotov robot" (npr. ESP32 chatbot firmware koji pita za OpenAI base URL) može da koristi
   Remi OS bez našeg firmware-a; `/health` i wizard prikazuju ovaj URL.
 
@@ -256,11 +265,13 @@ pytest -q
 - ✅ Firmware: NVS `remicfg` + portal polja (host/port/token) + prefill link; `pio run`
   prolazi za `remi185` i `remi185_ota`.
 - ✅ Legacy `server/remi_server.py`: ispravljen wake protokol da prihvata i `{"cmd":...}`.
-- ✅ Testovi: `pytest` u `remi-os/` (100 test: config, hardver/katalog, downloader,
-  manager, wizard/panel API + LAN guard, `/v1` proxy + streaming/SSE i `GET /v1/models`, `/ws`,
-  engine, TTS, flasher/factory asseti, install.sh guardovi).
+- ✅ Testovi: `pytest` u `remi-os/` (112 test: config, hardver/katalog, downloader,
+  manager, wizard/panel API + LAN guard, `/v1` proxy + streaming/SSE i `GET /v1/models`,
+  OpenAI Audio API (transcriptions/speech, token, LAN, mp3), `/ws`, engine, TTS, STT dekodiranje
+  (PyAV 44.1 kHz stereo → 16 kHz mono), flasher/factory asseti, install.sh guardovi).
   Ručno/end-to-end: realan 35B llama-server preko `test-llm`, Piper TTS WAV preko API-ja,
-  headless Chromium prolaz kroz ceo wizard (remote backend) i panel.
+  headless Chromium prolaz kroz ceo wizard (remote backend) i panel; realan audio e2e:
+  `/v1/audio/speech` (Piper wav 2.8 s + mp3) → `/v1/audio/transcriptions` (faster-whisper tiny) OK.
 - ✅ Dodato posle prve runde: robot profili (`remi_os/robots.py`) + izbor robota u wizard-u;
   mDNS (`remi.local`, `_remi._tcp`); factory firmware build + `site/flash/` one-click flasher;
   `docs/PLATFORMS.md` (multi-platform/iOS plan) i `docs/PROTOCOL.md` (ugovor).
@@ -271,7 +282,7 @@ pytest -q
   app-u prolazi (faster-whisper, ctranslate2, onnxruntime, piper-tts, zeroconf, Piper sinteza);
   frozen WS e2e (STT tiny → realan 35B LLM → Piper TTS → audio) prolazi; log se piše u
   `<podaci>/logs/remi-os.log`. Windows/Inno faza je verifikovana u GitHub Actions CI-ju (dole).
-- ✅ GitHub Actions CI (`.github/workflows/ci.yml`): Linux testovi (100) + provera aarch64
+- ✅ GitHub Actions CI (`.github/workflows/ci.yml`): Linux testovi (112) + provera aarch64
   wheel-a za RPi (Python 3.11) + `install.sh --no-systemd` test (venv/paket/CLI/unit fajl) +
   headless **browser wizard smoke** (Linux) + Windows installer build + frozen selftest + tihi
   install + **runtime API smoke** (health, /setup, /api/setup/state, manifest, test-tts,
@@ -285,6 +296,11 @@ pytest -q
   (Bearer ili `?token=`); `/setup`, `/panel`, `/api/setup/*`, `/api/parental/*` ostaju loopback.
   Panel JS u companion režimu pamti token u localStorage, čisti token iz URL-a i skriva setup/QR/
   rotaciju tokena. Testirano: pytest LAN guard + headless Chromium (učitavanje, reload bez tokena).
+- ✅ OpenAI Audio API adapter: `/v1/audio/transcriptions` (faster-whisper) i `/v1/audio/speech`
+  (Piper; wav/pcm/mp3) za gotove robote/firmware-e koji zovu Whisper/TTS umesto Remi WS-a.
+  `python-multipart` dodat u zavisnosti (i u PyInstaller hiddenimports); `response_format`
+  default je `wav` (dokumentovana razlika od OpenAI-ja). Realan e2e (Piper → WAV/MP3 →
+  faster-whisper tiny) prošao lokalno.
 - 🔜 Sledeće: ručni GUI test instalacije na pravoj Windows mašini (UAC dijalog, SmartScreen, model download u wizardu, stvarni LAN robot kroz firewall);
   test na pravom RPi-u (arm64, systemd --user) i RPi `.img`; test flešovanja na stvarnom ESP32;
   licencni/atribucioni fajlovi; code signing; Pro/licencni sloj tek posle pilot validacije;

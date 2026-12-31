@@ -2,22 +2,66 @@
 
 from __future__ import annotations
 
+import asyncio
+import io
 import os
+import subprocess
 import threading
+import wave
 from contextlib import asynccontextmanager
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, RedirectResponse, Response, StreamingResponse
+from fastapi.responses import (
+    FileResponse,
+    PlainTextResponse,
+    RedirectResponse,
+    Response,
+    StreamingResponse,
+)
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__
 from .discovery import Advertiser
 from .paths import package_dir
+from .tts import find_ffmpeg
 from .wizard.routes import build_router
 
 STATIC_DIR = package_dir() / "wizard" / "static"
 MANAGEMENT_UI_PATHS = ("/", "/setup", "/panel")
+
+PCM_SAMPLE_RATE = 16000
+
+
+def pcm_to_wav(pcm: bytes, rate: int = PCM_SAMPLE_RATE, channels: int = 1, sampwidth: int = 2) -> bytes:
+    """16 kHz s16le mono PCM -> WAV (RIFF) za OpenAI /v1/audio/speech."""
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as wav:
+        wav.setnchannels(channels)
+        wav.setsampwidth(sampwidth)
+        wav.setframerate(rate)
+        wav.writeframes(pcm)
+    return buf.getvalue()
+
+
+def pcm_to_mp3(pcm: bytes, ffmpeg: str, rate: int = PCM_SAMPLE_RATE) -> bytes:
+    """16 kHz s16le mono PCM -> MP3 preko ffmpeg-a (ako je dostupan)."""
+    proc = subprocess.run(
+        [
+            ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
+            "-f", "s16le", "-ar", str(rate), "-ac", "1", "-i", "pipe:0",
+            "-f", "mp3", "pipe:1",
+        ],
+        input=pcm,
+        capture_output=True,
+        timeout=60,
+        check=False,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
+    if proc.returncode != 0 or not proc.stdout:
+        err = proc.stderr.decode("utf-8", "replace").strip()[:200]
+        raise RuntimeError(f"ffmpeg mp3 greska: {err or proc.returncode}")
+    return proc.stdout
 
 
 def is_loopback(host: str | None) -> bool:
@@ -158,6 +202,80 @@ def create_app(runtime) -> FastAPI:
             "blocked": runtime.engine.check_blocked(),
             "recent": runtime.engine.recent_questions(10),
         }
+
+    # -------------------------------------------------- OpenAI Audio API (adapter)
+    # Neki gotovi roboti/firmware-i koriste OpenAI Whisper/TTS API umesto naseg
+    # WebSocket protokola; ove rute rade lokalno (faster-whisper / Piper), sa istim
+    # tokenom kao /v1 proxy. Kao i /v1, sirove su: bez persone i roditeljskog rezima.
+    @app.post("/v1/audio/transcriptions")
+    async def openai_transcriptions(request: Request):
+        """OpenAI Whisper-kompatibilno: multipart 'file' (wav/mp3/m4a/ogg...) -> {"text": ...}."""
+        if not _request_token_ok(request, runtime.config.server.token):
+            raise HTTPException(status_code=401, detail="Nedostaje ili pogresan token")
+        try:
+            form = await request.form()
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(status_code=400, detail=f"Neispravan multipart zahtev: {exc}") from exc
+        upload = form.get("file")
+        if upload is None:
+            raise HTTPException(status_code=400, detail="Nedostaje polje 'file'")
+        if hasattr(upload, "read"):
+            data = await upload.read()
+        else:
+            data = bytes(upload or b"")
+        if not data:
+            raise HTTPException(status_code=400, detail="Prazan audio fajl")
+        if not runtime.engine.stt.available():
+            raise HTTPException(status_code=503, detail="STT nije instaliran (pip install 'remi-os[stt]')")
+        language = str(form.get("language") or "").strip() or None
+        try:
+            text = await asyncio.to_thread(runtime.engine.stt.transcribe_file, data, language)
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(status_code=500, detail=f"STT greska: {exc}") from exc
+        fmt = str(form.get("response_format") or "json").strip().lower()
+        if fmt == "text":
+            return PlainTextResponse(text)
+        if fmt != "json":
+            raise HTTPException(status_code=400, detail="response_format mora biti json ili text")
+        return {"text": text}
+
+    @app.post("/v1/audio/speech")
+    async def openai_speech(request: Request):
+        """OpenAI TTS-kompatibilno: {"input": "...", "response_format": "wav|pcm|mp3"} -> audio."""
+        if not _request_token_ok(request, runtime.config.server.token):
+            raise HTTPException(status_code=401, detail="Nedostaje ili pogresan token")
+        try:
+            payload = await request.json()
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(status_code=400, detail="Neispravan JSON") from exc
+        if not isinstance(payload, dict):
+            raise HTTPException(status_code=400, detail="Ocekuje se JSON objekat")
+        text = str(payload.get("input") or "").strip()
+        if not text:
+            raise HTTPException(status_code=400, detail="Nedostaje polje 'input'")
+        if len(text) > 4096:
+            raise HTTPException(status_code=400, detail="Polje 'input' je predugo (max 4096 znakova)")
+        fmt = str(payload.get("response_format") or "wav").strip().lower()
+        if fmt not in ("wav", "pcm", "mp3"):
+            raise HTTPException(status_code=400, detail="response_format mora biti wav, pcm ili mp3")
+        pcm = await asyncio.to_thread(runtime.engine.tts.synth, text)
+        if not pcm:
+            raise HTTPException(status_code=503, detail="TTS nije dostupan (proveri glas/engine u wizard-u)")
+        if fmt == "pcm":
+            return Response(content=pcm, media_type="audio/pcm")
+        if fmt == "wav":
+            return Response(content=pcm_to_wav(pcm), media_type="audio/wav")
+        ffmpeg = find_ffmpeg()
+        if not ffmpeg:
+            raise HTTPException(
+                status_code=503,
+                detail="mp3 zahteva ffmpeg; koristi response_format 'wav' ili 'pcm'",
+            )
+        try:
+            mp3 = await asyncio.to_thread(pcm_to_mp3, pcm, ffmpeg)
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(status_code=500, detail=f"MP3 konverzija nije uspela: {exc}") from exc
+        return Response(content=mp3, media_type="audio/mpeg")
 
     # ------------------------------------------------------------ OpenAI proxy
     @app.api_route("/v1/{path:path}", methods=["GET", "POST"])

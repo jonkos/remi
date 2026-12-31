@@ -63,6 +63,61 @@ def test_transcribe_empty_returns_empty(tmp_path):
     assert stt.transcribe(b"") == ""
 
 
+def test_transcribe_file_passes_decoded_audio_and_language(tmp_path, monkeypatch):
+    stt = _stt(tmp_path)
+    seen: list[tuple] = []
+
+    class Model:
+        def transcribe(self, audio, language=None, beam_size=5):
+            seen.append((type(audio).__name__, getattr(audio, "shape", None), language))
+            return [], None
+
+    monkeypatch.setattr(stt, "_get_model", lambda: Model())
+    monkeypatch.setattr("remi_os.stt.decode_audio_bytes", lambda data: __import__("numpy").zeros(1600, dtype="float32"))
+    assert stt.transcribe_file(b"wav-lazni", language="en") == ""
+    assert seen[-1] == ("ndarray", (1600,), "en")
+    # bez eksplicitnog jezika koristi se config.stt.language
+    stt.config.stt.language = "sr"
+    stt.transcribe_file(b"wav-lazni")
+    assert seen[-1][2] == "sr"
+    assert stt.transcribe_file(b"") == ""
+    assert len(seen) == 2
+
+
+def test_decode_audio_bytes_wav_and_resample():
+    import io
+    import wave
+
+    import numpy as np
+
+    from remi_os.stt import decode_audio_bytes
+
+    # 44.1 kHz stereo WAV -> mono 16 kHz float32 (oko 1600 semplova za 0.1 s)
+    n = 4410
+    t = np.arange(n) / 44100.0
+    sig = (np.sin(2 * np.pi * 440 * t) * 12000).astype(np.int16)
+    stereo = np.repeat(sig[:, None], 2, axis=1).tobytes()
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(2)
+        w.setsampwidth(2)
+        w.setframerate(44100)
+        w.writeframes(stereo)
+    arr = decode_audio_bytes(buf.getvalue())
+    assert arr.dtype == np.float32
+    assert arr.ndim == 1
+    assert 1500 <= arr.size <= 1700, arr.size
+    # signal nije tih (srednja amplituda > 0.05)
+    assert float(np.abs(arr).mean()) > 0.05
+
+
+def test_decode_audio_bytes_rejects_non_audio():
+    from remi_os.stt import decode_audio_bytes
+
+    with pytest.raises(Exception):
+        decode_audio_bytes(b"ovo nije audio")
+
+
 def test_prepare_stt_download_and_status(tmp_path, monkeypatch):
     stt = _stt(tmp_path)
     names: list[str] = []

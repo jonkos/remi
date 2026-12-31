@@ -32,6 +32,9 @@ hiddenimports = [
     "websockets.legacy.server",
     "qrcode.image.svg",
     "encodings.idna",
+    "python_multipart",
+    "python_multipart.multipart",
+    "python_multipart.exceptions",
 ]
 
 # Optionalni paketi: ako su instalirani u build venv-u, spakuj ih (STT/TTS).

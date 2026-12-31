@@ -114,7 +114,9 @@ In Remi OS wizard (step 5), choose a robot profile:
 - **Remi / DIY ESP32-S3** — scan the QR code while your phone is on the robot's `Remi-Setup`
   network; the portal opens with host/port/token pre-filled.
 - **OpenAI-compatible robot** — set Base URL to `http://<host>:8770/v1` and the API key/token
-  shown in the wizard.
+  shown in the wizard. Chat (`/v1/chat/completions`, streaming), model list (`/v1/models`) and
+  the OpenAI Audio API (`/v1/audio/transcriptions`, `/v1/audio/speech` with `wav`/`pcm`/`mp3`)
+  are available behind the same token, backed by the local faster-whisper and Piper.
 - **Raspberry Pi as the brain** — run Remi OS directly on the Pi and let the robot connect over
   WebSocket `ws://<host>:8770/ws`.
 

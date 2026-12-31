@@ -20,8 +20,10 @@ Arhitektura: [`../docs/REMiOS.md`](../docs/REMiOS.md) · platforme/hardver/iOS:
   StyleTTS2 i espeak-ng su opcioni fallback-ovi. edge-tts/gTTS se **ne** koriste.
 - **Robot**: WebSocket `/ws` protokol kompatibilan sa Remi firmware-om (v3/v4) — wake reč
   „Hej Remi", PTT preko BOOT dugmeta, PCM audio 16 kHz, emocije i pokreti.
-- **Gotovi roboti**: OpenAI-kompatibilni proxy `/v1/*` (token auth) — robotu se kao base URL
-  upiše `http://<IP-računara>:8770/v1` i token.
+- **Gotovi roboti**: OpenAI-kompatibilni `/v1/*` (token auth) — robotu se kao base URL upiše
+  `http://<IP-računara>:8770/v1` i token; uz chat/models radi i **OpenAI Audio API**:
+  `POST /v1/audio/transcriptions` (Whisper-kompatibilno, lokalni faster-whisper) i
+  `POST /v1/audio/speech` (TTS-kompatibilno, lokalni Piper; `wav`/`pcm`/`mp3`, default `wav`).
 - **Setup wizard** u browseru (`/setup`) i **roditeljski panel** (`/panel`): dnevni limit,
   tiho vreme, statistika, poslednji razgovori, uparivanje robota (QR + token).
 - **Roditeljski panel na telefonu (iOS/Android PWA):** wizard (korak 5) prikaže QR
@@ -93,7 +95,8 @@ Wizard prikaže tačna uputstva za izabrani profil (placeholdere `{api_base}`, `
 3. Firmware (v4) čuva `host/port/token` u NVS (`remicfg`) — nema rekompajliranja.
    Novi ESP32: `site/flash/` — factory firmware se flešuje jednim klikom iz Chrome/Edge (WebSerial).
 4. Gotovi roboti / bilo koji OpenAI-kompatibilni firmware: Base URL `http://<IP>:8770/v1`,
-   API key/token = server token, model bilo koji string.
+   API key/token = server token, model bilo koji string. Ako firmware zove i audio API:
+   `/v1/audio/transcriptions` (STT) i `/v1/audio/speech` (TTS) su na istom base URL-u i tokenu.
 5. Za ručno povezivanje: `ws://<IP>:8770/ws` + token.
 6. **mDNS**: server oglašava `_remi._tcp.local.` i host `remi.local` (zeroconf), pa robot/klijent
    može da koristi `http://remi.local:8770/v1` umesto IP-a (gde OS to podržava).
@@ -173,10 +176,12 @@ cd remi-os && python -m pytest -q
 
 Pokriveno: config validacija/upis, hardver preporuke, katalog, downloader (resume/SHA na
 lokalnom HTTP serveru), LLM manager (lazni OpenAI server), wizard/panel API, OpenAI proxy
-(uključujući streaming/SSE i `GET /v1/models`), `/ws` auth i wake tok, engine
-(wake/tagovi/memorija/upotreba/roditeljski režim), robot profili, mDNS, STT priprema i CPU
-fallback, packaging helperi, `install.sh` guardovi (armv7/Python verzija), flasher/factory
-assets, CLI i realna Piper sinteza (ako je glas dostupan na mašini).
+(uključujući streaming/SSE i `GET /v1/models`), OpenAI Audio API (`/v1/audio/transcriptions`
+i `/v1/audio/speech`, token/LAN guard, wav/pcm/mp3 sa realnim ffmpeg-om), `/ws` auth i wake
+tok, engine (wake/tagovi/memorija/upotreba/roditeljski režim), robot profili, mDNS, STT
+priprema, CPU fallback i PyAV dekodiranje (44.1 kHz stereo → 16 kHz mono), packaging helperi,
+`install.sh` guardovi (armv7/Python verzija), flasher/factory assets, CLI i realna Piper
+sinteza (ako je glas dostupan na mašini).
 
 **Browser E2E (headless, opciono; treba `websockets`, dolazi uz `uvicorn[standard]`):**
 ```bash

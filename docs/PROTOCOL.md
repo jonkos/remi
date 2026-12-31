@@ -63,6 +63,23 @@ Sve implementacije moraju da poštuju ovo; robot profili i model katalog su poda
 - Persona, roditeljska pravila i memorija se **ne** primenjuju na `/v1` (to je sirov model za
   robote koji imaju svoj prompt) — dokumentovati roditelju.
 
+### 3.1 OpenAI Audio API (adapter za firmware-e koji zovu Whisper/TTS)
+
+- `POST /v1/audio/transcriptions` — multipart `file` (wav/mp3/m4a/ogg/flac...), opciono
+  `language` (npr. `sr`) i `response_format` = `json` (default, `{"text": "..."}`) ili `text`
+  (čist tekst). Radi lokalno preko faster-whisper (`runtime.engine.stt.transcribe_file`).
+  Bez `language` koristi se `config.stt.language`.
+- `POST /v1/audio/speech` — JSON `{"input": "...", "response_format": "wav|pcm|mp3"}`.
+  `wav` (16 kHz mono s16le RIFF, **podrazumevano**) i `pcm` (sirov s16le 16 kHz mono) rade bez
+  ijednog eksternog alata; `mp3` zahteva `ffmpeg` (Windows instalater ga pakuje; na Linuxu
+  `apt install ffmpeg`), inače 503 sa jasnom porukom. `input` max 4096 znakova.
+- Auth i LAN pristup su isti kao za `/v1/*` (Bearer token ili `?token=`; bez tokena 401).
+- Ograničenja: za razliku od OpenAI-a, `response_format` default je `wav` (ne `mp3`), a
+  `verbose_json`/`srt`/`vtt`/`opus`/`aac`/`flac` nisu podržani. Kao i `/v1`, sirovo je:
+  persona/roditeljski režim se ne primenjuju na audio endpointima.
+- Testovi: `tests/test_openai_audio.py` (fake STT/TTS + realan ffmpeg mp3) i
+  `tests/test_stt.py` (`decode_audio_bytes` — 44.1 kHz stereo → 16 kHz mono float32).
+
 ## 4. Lokalni management API (loopback)
 
 - `POST /api/setup/config` — izmene config-a (llm/tts/parental/robot/consent); `setup_complete`

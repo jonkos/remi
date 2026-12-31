@@ -2,9 +2,47 @@
 
 from __future__ import annotations
 
+import io
 import threading
 
 import numpy as np
+
+
+def decode_audio_bytes(data: bytes, sampling_rate: int = 16000) -> np.ndarray:
+    """WAV/MP3/M4A/OGG/FLAC bajtovi -> mono 16 kHz float32 niz (PyAV).
+
+    Ne koristimo faster_whisper.audio.decode_audio: on prosledjuje `metadata_errors`
+    kwarg za av.open, koji puca na PyAV >= 19 (TypeError). PyAV je vec zavisnost
+    faster-whisper-a, pa dekodiramo direktno preko av.open(io.BytesIO(...)).
+    """
+    import av
+
+    resampler = av.audio.resampler.AudioResampler(
+        format="s16", layout="mono", rate=sampling_rate
+    )
+    chunks: list[np.ndarray] = []
+    with av.open(io.BytesIO(data), mode="r") as container:
+        if not container.streams.audio:
+            raise RuntimeError("Audio fajl nema audio strim")
+        for frame in container.decode(audio=0):
+            out = resampler.resample(frame)
+            if not isinstance(out, (list, tuple)):
+                out = [out]
+            for f in out:
+                if f is not None:
+                    chunks.append(f.to_ndarray().reshape(-1))
+        # isprazni resampler (poslednji odsecak)
+        out = resampler.resample(None)
+        if out:
+            if not isinstance(out, (list, tuple)):
+                out = [out]
+            for f in out:
+                if f is not None:
+                    chunks.append(f.to_ndarray().reshape(-1))
+    if not chunks:
+        return np.zeros(0, dtype=np.float32)
+    raw = np.concatenate(chunks).astype(np.float32)
+    return raw / 32768.0
 
 
 class STT:
@@ -66,6 +104,18 @@ class STT:
         segments, _info = model.transcribe(audio, language=language, beam_size=5)
         return " ".join(seg.text for seg in segments).strip()
 
+    def _transcribe_with_fallback(self, audio_factory, language: str | None) -> str:
+        """Pozovi model sa datim audio objektom; kod device='auto' pad GPU puta -> CPU."""
+        device = (self.config.stt.device or "auto").strip().lower()
+        try:
+            return self._transcribe_model(self._get_model(), audio_factory(), language)
+        except Exception as exc:  # noqa: BLE001
+            if device != "auto":
+                raise
+            print("[stt] auto uredjaj nije uspeo, prelazim na CPU:", repr(exc)[:180])
+            self._use_cpu = True
+            return self._transcribe_model(self._get_model(), audio_factory(), language)
+
     def transcribe(self, pcm_bytes: bytes) -> str:
         """16 kHz int16 mono -> tekst (jezik iz config.stt.language).
 
@@ -74,19 +124,24 @@ class STT:
         """
         if not pcm_bytes:
             return ""
-        audio = np.frombuffer(pcm_bytes, dtype=np.int16).astype(np.float32) / 32768.0
         language = (self.config.stt.language or "").strip() or None
-        device = (self.config.stt.device or "auto").strip().lower()
-        try:
-            model = self._get_model()
-            return self._transcribe_model(model, audio, language)
-        except Exception as exc:  # noqa: BLE001
-            if device != "auto":
-                raise
-            print("[stt] auto uredjaj nije uspeo, prelazim na CPU:", repr(exc)[:180])
-            self._use_cpu = True
-            model = self._get_model()
-            return self._transcribe_model(model, audio, language)
+        audio = np.frombuffer(pcm_bytes, dtype=np.int16).astype(np.float32) / 32768.0
+        return self._transcribe_with_fallback(lambda: audio, language)
+
+    def transcribe_file(self, data: bytes, language: str | None = None) -> str:
+        """Proizvoljan audio fajl (wav/mp3/m4a/ogg/flac...) -> tekst.
+
+        Dekodiranje (resample na 16 kHz mono) radi PyAV (decode_audio_bytes); koristi se za
+        OpenAI `/v1/audio/transcriptions` adapter. `language` je opciona (npr. "sr"/"en");
+        ako nije data, uzima se config.stt.language (prazno = auto-detect).
+        """
+        if not data:
+            return ""
+        lang = (language or self.config.stt.language or "").strip() or None
+        audio = decode_audio_bytes(data)
+        if audio.size == 0:
+            return ""
+        return self._transcribe_with_fallback(lambda: audio, lang)
 
     # ------------------------------------------------------------------ priprema modela (wizard)
     def _download_from_hub(self, model_name: str) -> str:
