@@ -108,7 +108,7 @@ powershell -ExecutionPolicy Bypass -File installer\windows\build.ps1
 kopira `llama-server` + `ffmpeg` u `dist\RemiOS\bin\` i Piper glas u `dist\RemiOS\voices\piper\`
 → Inno Setup (`remios.iss`).
 
-- Instalira u `%LOCALAPPDATA%\Programs\RemiOS` (bez admina), pravi precicu na desktopu
+- Instalira u `%LOCALAPPDATA%\Programs\RemiOS` (traži UAC potvrdu zbog firewall pravila), pravi precicu na desktopu
   (opciono), autostart (opciono) i **firewall pravilo za TCP 8770 (profile=any)**; uninstaller
   briše pravilo ali NE briše podatke roditelja (`%LOCALAPPDATA%\RemiOS`).
 - `-LlamaBackend cpu|vulkan|cuda` bira koji llama.cpp build ide u paket (default `cpu` —

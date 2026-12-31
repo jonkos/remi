@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Remi OS (with STT/TTS extras) and test deps
+        working-directory: remi-os
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[stt,tts,dev]"
+      - name: Run tests
+        working-directory: remi-os
+        run: python -m pytest -q
+      - name: Static checks (JS, JSON, shell)
+        run: |
+          node --check remi-os/remi_os/wizard/static/app.js
+          node --check remi-os/remi_os/wizard/static/panel.js
+          python -c "import json; json.load(open('remi-os/packaging/manifest.json')); json.load(open('site/flash/manifest.json')); print('json ok')"
+          bash -n remi-os/installer/linux-rpi/install.sh
+
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Ensure Inno Setup 6
+        shell: pwsh
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe nije pronadjen" }
+          Write-Host "ISCC: $iscc"
+      - name: Build Remi OS (assets + PyInstaller + Inno Setup)
+        shell: pwsh
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File remi-os\installer\windows\build.ps1 -ISCC "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+      - name: Smoke test frozen app (selftest)
+        shell: pwsh
+        run: |
+          $env:REMI_OS_HOME = Join-Path $env:RUNNER_TEMP "remi-home"
+          $env:REMI_OS_MDNS = "0"
+          $exe = Resolve-Path "remi-os\dist\RemiOS\RemiOS.exe"
+          $p = Start-Process -FilePath $exe -ArgumentList "selftest" -Wait -PassThru
+          Write-Host "selftest exit code: $($p.ExitCode)"
+          $log = Join-Path $env:REMI_OS_HOME "logs\selftest.log"
+          if (Test-Path $log) { Get-Content $log } else { Write-Host "selftest.log nije napravljen" }
+          if ($p.ExitCode -ne 0) { throw "selftest failed (exit $($p.ExitCode))" }
+      - name: Show installer
+        shell: pwsh
+        run: |
+          Get-ChildItem remi-os\dist-installer | Format-List Name, Length
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RemiOS-Setup-windows
+          path: remi-os/dist-installer/RemiOS-Setup.exe
+          if-no-files-found: error
+          compression-level: 1
+      - name: Upload diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-build-logs
+          path: |
+            remi-os/dist/RemiOS/logs/**
+            remi-os/build/**
+          if-no-files-found: ignore

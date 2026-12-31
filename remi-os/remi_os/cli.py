@@ -189,6 +189,19 @@ def _selftest_body(paths, failures: int, app_root, bundled_bin_dir, package_dir,
     except Exception as exc:  # noqa: BLE001
         print(f"[FAIL] podaci nisu upisivi: {exc}")
         failures += 1
+    # Ako je uz aplikaciju spakovan Piper glas (voices/piper), prekopiraj ga u podatke.
+    try:
+        import shutil
+
+        bundled_voice = app_root() / "voices" / "piper"
+        if bundled_voice.is_dir():
+            for src in bundled_voice.iterdir():
+                if src.is_file():
+                    dst = paths.piper_dir / src.name
+                    if not dst.exists():
+                        shutil.copy2(src, dst)
+    except OSError:
+        pass
 
     static = package_dir() / "wizard" / "static"
     needed = ("index.html", "app.js", "panel.js", "style.css", "panel.html")

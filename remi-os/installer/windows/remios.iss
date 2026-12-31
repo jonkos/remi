@@ -16,7 +16,8 @@ AppPublisher={#MyAppPublisher}
 DefaultDirName={localappdata}\Programs\RemiOS
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
-PrivilegesRequired=lowest
+; Admin je potreban zbog firewall pravila (netsh); aplikacija se i dalje instalira u %LOCALAPPDATA%\Programs\RemiOS.
+PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\..\dist-installer
