@@ -28,6 +28,11 @@ def _build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("doctor", help="dijagnostika: hardver, LLM backend, model, glas")
     sub.add_parser("selftest", help="provera paketa: UI fajlovi, opcioni moduli (STT/TTS), glas")
+    p_lic = sub.add_parser("license", help="Pro licenca: status | activate <kljuc> | validate | deactivate")
+    p_lic.add_argument("action", nargs="?", default="status",
+                       choices=["status", "activate", "validate", "deactivate"])
+    p_lic.add_argument("key", nargs="?", default="", help="Creem licencni kljuc (za activate)")
+    p_lic.add_argument("--name", default="", help="naziv uredjaja (instance_name, opciono)")
     sub.add_parser("version", help="prikazi verziju")
     return parser
 
@@ -286,6 +291,40 @@ def _selftest_body(paths, failures: int, app_root, bundled_bin_dir, package_dir,
     return 0 if failures == 0 else 1
 
 
+def _print_license_status(st: dict) -> None:
+    print(("PRO: " if st.get("pro") else "CORE: ") + str(st.get("message") or ""))
+    if st.get("key_masked"):
+        print(f"  Kljuc: {st['key_masked']}  uredjaj: {st.get('instance_name') or '-'}")
+    if st.get("last_checked"):
+        print(f"  Poslednja provera: {st['last_checked']}")
+    if st.get("valid_until"):
+        print(f"  Vazi do: {st['valid_until']}")
+
+
+def _cmd_license(args) -> int:
+    from .license import LicenseError
+    from .runtime import build_runtime
+
+    rt = build_runtime()
+    action = args.action or "status"
+    try:
+        if action == "status":
+            _print_license_status(rt.license.status())
+        elif action == "activate":
+            if not args.key:
+                print("Nedostaje kljuc: remi-os license activate <KEY>", file=sys.stderr)
+                return 2
+            _print_license_status(rt.license.activate(args.key, args.name or None))
+        elif action == "validate":
+            _print_license_status(rt.license.validate(True))
+        elif action == "deactivate":
+            _print_license_status(rt.license.deactivate())
+    except LicenseError as exc:
+        print(f"Greska: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -296,6 +335,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_doctor(args)
     if args.command == "selftest":
         return _cmd_selftest(args)
+    if args.command == "license":
+        return _cmd_license(args)
     # podrazumevano: serve
     if args.command is None:
         return _cmd_serve(argparse.Namespace(host=None, port=None, no_browser=False))

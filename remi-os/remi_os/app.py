@@ -96,6 +96,8 @@ def create_app(runtime) -> FastAPI:
         if runtime.config.setup_complete and runtime.config.llm.backend == "builtin":
             runtime.start_llm_async()
         threading.Thread(target=_safe_warm, args=(runtime,), daemon=True, name="remi-tts-warm").start()
+        threading.Thread(target=_safe_license_check, args=(runtime,), daemon=True,
+                         name="remi-license-check").start()
         mDNS_env = os.environ.get("REMI_OS_MDNS", "1").strip().lower()
         advertiser = Advertiser(
             int(runtime.config.server.port),
@@ -336,5 +338,14 @@ def create_app(runtime) -> FastAPI:
 def _safe_warm(runtime) -> None:
     try:
         runtime.engine.warm()
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _safe_license_check(runtime) -> None:
+    """Pri startu tiho osvezi Pro licencu ako je kljuc unet (ne blokira start)."""
+    try:
+        if runtime.license.status().get("state") != "none":
+            runtime.license.validate()
     except Exception:  # noqa: BLE001
         pass

@@ -84,6 +84,10 @@ class AppPaths:
         return self.data_dir / "usage.json"
 
     @property
+    def license_file(self) -> Path:
+        return self.data_dir / "license.json"
+
+    @property
     def logs_dir(self) -> Path:
         return self.root / "logs"
 

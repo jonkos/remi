@@ -109,6 +109,30 @@ Wizard prikaže tačna uputstva za izabrani profil (placeholdere `{api_base}`, `
    može da koristi `http://remi.local:8770/v1` umesto IP-a (gde OS to podržava).
    Isključivanje: `REMI_OS_MDNS=0`.
 
+## Pro licenca (Creem) — opciono
+
+Core je besplatan i open source. Pro licenca je Creem licencni ključ (kupovina preko Creem
+checkout linka na sajtu); aplikacija ga proverava direktno kod Creem-a preko client API-ja
+(`/v1/client/licenses/*`, **bez** API key-a — API key se nikad ne stavlja u aplikaciju).
+
+```bash
+remi-os license status
+remi-os license activate CREEM-XXXXX-XXXXX-XXXXX --name moj-laptop
+remi-os license validate
+remi-os license deactivate
+```
+
+- U panelu: kartica **„Remi OS Pro licenca“** (samo loopback; skrivena u companion režimu):
+  unesi ključ → Aktiviraj / Proveri licencu / Deaktiviraj uređaj.
+- Stanje: `<podaci>/data/license.json` (chmod 600); ključ se ne loguje.
+- Offline grace: ako mreža padne, poslednje uspešno stanje važi još **14 dana**; posle toga Pro
+  se pauzira dok se ne proveri, a Core i dalje radi. **Core ne traži ključ** i ne zove Creem.
+- Env: `REMI_CREEM_PRODUCT_ID` (opciono; ako je zadat, ključ mora biti za taj proizvod),
+  `REMI_CREEM_API` (default `https://api.creem.io`; test `https://test-api.creem.io`),
+  `REMI_LICENSE_INSTANCE_NAME` (default hostname).
+- API (loopback): `GET /api/license`, `POST /api/license/activate|validate|deactivate`.
+- Ponuda i cene su na sajtu projekta (kada bude objavljen); Core ostaje besplatan i bez ključa.
+
 ## Windows instalater
 
 Zahtevi na build mašini: Windows 10/11 x64, Python 3.11+, internet, [Inno Setup 6](https://jrsoftware.org/isinfo.php).
@@ -219,7 +243,8 @@ tekstualni `ask`, engine (wake/tagovi/memorija/upotreba/roditeljski režim; `pro
 simulator (`/sim`, `sim_url`, podržani profili), robot profili, mDNS, STT
 priprema, CPU fallback i PyAV dekodiranje (44.1 kHz stereo → 16 kHz mono), packaging helperi
 (zip/tar, symlink + exec bit, auto-arm64), `install.sh` guardovi (armv7/Python verzija),
-Linux build/install-service skripte, flasher/factory assets, companion ugovor sa iOS Swift
+Linux build/install-service skripte, flasher/factory assets, Pro licenca (Creem client API,
+offline grace, API + CLI), companion ugovor sa iOS Swift
 kitom (`tests/test_companion_contract.py` + `ios/RemiCompanionKit/Tests/.../companion_state.json`),
 CLI i realna Piper sinteza (ako je glas dostupan na mašini).
 

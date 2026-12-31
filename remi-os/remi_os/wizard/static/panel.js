@@ -83,6 +83,75 @@
 
   function maskToken(token) { return "•".repeat(Math.min(24, (token || "").length || 0)); }
 
+  // ------------------------------------------------------------ Pro licenca (samo loopback)
+  function renderLicense(st) {
+    const status = $("licenseStatus");
+    if (!status || !st) return;
+    let text = st.message || "";
+    if (st.key_masked) {
+      text += " · ključ: " + st.key_masked;
+      if (st.instance_name) text += " · uređaj: " + st.instance_name;
+    }
+    if (st.pro && st.valid_until) {
+      try { text += " · važi do " + new Date(st.valid_until).toLocaleDateString("sr-RS"); } catch (_) {}
+    }
+    status.className = "small " + (st.pro ? "ok-text" : "muted");
+    status.textContent = text;
+    const deact = $("btnLicenseDeactivate");
+    if (deact) deact.hidden = !(st.key_masked && st.instance_name);
+    const btnA = $("btnLicenseActivate");
+    if (btnA) btnA.textContent = st.pro ? "Promeni ključ" : "Aktiviraj";
+  }
+
+  async function loadLicense() {
+    if (TOKEN) return;
+    const status = $("licenseStatus");
+    try {
+      renderLicense(await api("/api/license"));
+    } catch (err) {
+      if (status) { status.className = "small err-text"; status.textContent = "Ne mogu da pročitam licencu: " + err.message; }
+    }
+  }
+
+  async function activateLicense() {
+    const key = ($("licenseKey").value || "").trim();
+    if (!key) { setMsg("Unesi licencni ključ.", "err"); return; }
+    const btn = $("btnLicenseActivate");
+    btn.disabled = true;
+    try {
+      const st = await api("/api/license/activate", { method: "POST", body: { key }, timeoutMs: 30000 });
+      $("licenseKey").value = "";
+      renderLicense(st);
+      setMsg(st.pro ? "Pro licenca je aktivirana. Hvala!" : (st.message || ""), st.pro ? "ok" : "err");
+    } catch (err) {
+      setMsg("Aktivacija nije uspela: " + err.message, "err");
+    } finally { btn.disabled = false; }
+  }
+
+  async function checkLicense() {
+    const btn = $("btnLicenseCheck");
+    btn.disabled = true;
+    try {
+      const st = await api("/api/license/validate", { method: "POST", timeoutMs: 30000 });
+      renderLicense(st);
+      setMsg(st.pro ? "Licenca je proverena (aktivna)." : (st.message || "Licenca nije aktivna."), st.pro ? "ok" : "err");
+    } catch (err) {
+      setMsg("Provera nije uspela: " + err.message, "err");
+    } finally { btn.disabled = false; }
+  }
+
+  async function deactivateLicense() {
+    const btn = $("btnLicenseDeactivate");
+    btn.disabled = true;
+    try {
+      const st = await api("/api/license/deactivate", { method: "POST", timeoutMs: 30000 });
+      renderLicense(st);
+      setMsg("Ovaj uređaj je deaktiviran. Ključ možeš aktivirati na drugom uređaju.", "ok");
+    } catch (err) {
+      setMsg("Deaktivacija nije uspela: " + err.message, "err");
+    } finally { btn.disabled = false; }
+  }
+
   function render(data) {
     state.data = data;
 
@@ -199,6 +268,12 @@
   function bindEvents() {
     $("btnRefresh").addEventListener("click", refresh);
     $("btnSave").addEventListener("click", saveSettings);
+    if ($("btnLicenseActivate")) {
+      $("btnLicenseActivate").addEventListener("click", activateLicense);
+      $("btnLicenseCheck").addEventListener("click", checkLicense);
+      $("btnLicenseDeactivate").addEventListener("click", deactivateLicense);
+      $("licenseKey").addEventListener("keydown", (e) => { if (e.key === "Enter") activateLicense(); });
+    }
 
     if (TOKEN) {
       const setupLink = document.querySelector('a[href="/setup"]');
@@ -212,6 +287,8 @@
       if (rotate) rotate.hidden = true;
       const qr = $("qrImg");
       if (qr) qr.hidden = true;
+      const lic = $("licenseCard");
+      if (lic) lic.hidden = true;
     }
 
     $("btnShowToken").addEventListener("click", () => {
@@ -254,6 +331,7 @@
   document.addEventListener("DOMContentLoaded", () => {
     bindEvents();
     refresh();
+    loadLicense();
     state.timer = setInterval(refresh, 10000);
   });
 })();

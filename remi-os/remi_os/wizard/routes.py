@@ -21,6 +21,7 @@ from fastapi.responses import Response
 from .. import __version__
 from ..config import ConfigError, generate_token
 from ..hardware import detect_hardware
+from ..license import LicenseError
 from ..llm.catalog import MODELS, recommended_ids
 from ..paths import AppPaths
 from ..robots import ROBOT_PROFILES, get_robot_profile
@@ -349,5 +350,39 @@ def build_router(runtime) -> APIRouter:
     async def companion_settings(request: Request):
         _require_companion(request)
         return await _apply_parental_patch(request)
+
+    # ------------------------------------------------ Pro licenca (Creem; samo loopback)
+    @router.get("/api/license")
+    async def license_status():
+        return runtime.license.status()
+
+    @router.post("/api/license/activate")
+    async def license_activate(request: Request):
+        try:
+            payload = await request.json()
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(status_code=400, detail="Neispravan JSON.") from exc
+        if not isinstance(payload, dict):
+            raise HTTPException(status_code=400, detail="Telo zahteva mora biti objekat.")
+        key = str(payload.get("key") or "").strip()
+        name = str(payload.get("instance_name") or "").strip() or None
+        try:
+            return await asyncio.to_thread(runtime.license.activate, key, name)
+        except LicenseError as exc:
+            raise HTTPException(status_code=exc.code, detail=str(exc)) from exc
+
+    @router.post("/api/license/validate")
+    async def license_validate():
+        try:
+            return await asyncio.to_thread(runtime.license.validate, True)
+        except LicenseError as exc:
+            raise HTTPException(status_code=exc.code, detail=str(exc)) from exc
+
+    @router.post("/api/license/deactivate")
+    async def license_deactivate():
+        try:
+            return await asyncio.to_thread(runtime.license.deactivate)
+        except LicenseError as exc:
+            raise HTTPException(status_code=exc.code, detail=str(exc)) from exc
 
     return router

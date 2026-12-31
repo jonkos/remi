@@ -278,7 +278,7 @@ pytest -q
 - ✅ Firmware: NVS `remicfg` + portal polja (host/port/token) + prefill link; `pio run`
   prolazi za `remi185` i `remi185_ota`.
 - ✅ Legacy `server/remi_server.py`: ispravljen wake protokol da prihvata i `{"cmd":...}`.
-- ✅ Testovi: `pytest` u `remi-os/` (129 test: config, hardver/katalog, downloader,
+- ✅ Testovi: `pytest` u `remi-os/` (138 test: config, hardver/katalog, downloader,
   manager, wizard/panel API + LAN guard, `/v1` proxy + streaming/SSE i `GET /v1/models`,
   OpenAI Audio API (transcriptions/speech, token, LAN, mp3), `/ws` + tekstualni `ask`,
   engine `process_text` (bez STT-a, prazan tekst, roditeljski blok), simulacija robota
@@ -298,7 +298,7 @@ pytest -q
   app-u prolazi (faster-whisper, ctranslate2, onnxruntime, piper-tts, zeroconf, Piper sinteza);
   frozen WS e2e (STT tiny → realan 35B LLM → Piper TTS → audio) prolazi; log se piše u
   `<podaci>/logs/remi-os.log`. Windows/Inno faza je verifikovana u GitHub Actions CI-ju (dole).
-- ✅ GitHub Actions CI (`.github/workflows/ci.yml`): Linux testovi (129) + provera aarch64
+- ✅ GitHub Actions CI (`.github/workflows/ci.yml`): Linux testovi (138) + provera aarch64
   wheel-a za RPi (Python 3.11) + `install.sh --no-systemd` test (venv/paket/CLI/unit fajl) +
   headless **browser smoke** (Linux; wizard + companion + simulator `/sim`) + **`ios-swift`**
   (`swift test` na macOS runneru za `ios/RemiCompanionKit`) + **`test-linux-arm64`** (pravi arm64 runner: pytest,
@@ -343,13 +343,19 @@ pytest -q
   naracijom su **odbačeni po feedback-u vlasnika** („AI slop“, narator nije zvučao srpski, sajt
   ne ide na GitHub). GitHub Pages je isključen i workflow `pages.yml` uklonjen; `site/index.html`
   i `site/demo/` su uklonjeni iz repoa; `site/flash/` (flešer) je preveden na engleski;
-  `docs/INSTALL.md` je prepisan na engleski (jednostavno uputstvo). Novi EN-first sajt je u
-  internom stagingu `website/` (van GitHub-a): `config.json` (domen/brend/logo/video/SHA
-  placeholderi), `src/` (index + install + 404 + CSS/JS + placeholder logo), `media/` (mesto za
-  video), `build.py` → `dist/` za bilo koji statički hosting na sopstvenom domenu.
+  `docs/INSTALL.md` je prepisan na engleski (jednostavno uputstvo). Novi EN-first sajt se priprema
+  van javnog repoa, za sopstveni domen (config sa domenom/brendom/logom/videom, build za bilo koji
+  statički hosting).
   `docs/VIDEO.md` objašnjava kako se demo i AI spotovi prave na Windowsu (RTX 3060 Ti 8 GB);
   `remi-os/scripts/record_demo.py` ostaje (sada preporučeno `--no-voice` + ljudski glas).
   AI spotovi „dete + robot“ (EN/ES/DE/FR) ostaju plan/promptovi u `docs/PROMO.md` i `promo/`.
+- ✅ Pro licenca (Creem): `remi_os/license.py` (Creem client license API bez API key-a;
+  activate/validate/deactivate; offline grace 14 dana; `data/license.json` chmod 600), rute
+  `GET /api/license` + `POST /api/license/activate|validate|deactivate` (samo loopback), kartica
+  „Remi OS Pro licenca“ u panelu (skrivena u companion režimu), CLI
+  `remi-os license status|activate <KEY>|validate|deactivate`; pri startu servera tiha provera.
+  Core radi bez ključa. Testovi: `tests/test_license.py` (9, lažni Creem server + API + CLI).
+  Ponuda, cene i Creem podešavanje su u internim dokumentima (van javnog repoa).
 - 🔜 Sledeće: ručni GUI test instalacije na pravoj Windows mašini (UAC dijalog, SmartScreen, model download u wizardu, stvarni LAN robot kroz firewall);
   test na pravom RPi-u (arm64, systemd --user) i RPi `.img`; test flešovanja na stvarnom ESP32;
   licencni/atribucioni fajlovi; code signing; Pro/licencni sloj tek posle pilot validacije;

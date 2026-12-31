@@ -126,6 +126,27 @@ Sve implementacije moraju da poštuju ovo; robot profili i model katalog su poda
 - PWA manifest (`/manifest.webmanifest`) ima `start_url: /companion`; na telefonu „Add to Home
   Screen“ otvara companion panel; na računaru isti URL radi kroz loopback bez tokena.
 
+## 4.2 Pro licenca (Creem; samo loopback)
+
+- `GET /api/license` → keširano stanje: `{pro, state, message, key_masked, instance_name,
+  product_id, last_checked, valid_until, activated_at, offline}`; `state` ∈
+  `none | active | invalid | expired_offline` (`pro` je `true` samo za `active`).
+- `POST /api/license/activate` `{key, instance_name?}` → aktivira Creem licencni ključ na ovom
+  uređaju preko client API-ja (`POST https://api.creem.io/v1/client/licenses/activate`, **bez**
+  API key-a) i čuva `key/instance_id/product_id` u `<podaci>/data/license.json` (chmod 600).
+  Greške: 400 (neispravan ključ / limit aktivacija / pogrešan proizvod), 502 (Creem/mreža).
+- `POST /api/license/validate` → provera (`/v1/client/licenses/validate`); na mrežnu grešku ili
+  429/5xx zadržava poslednje uspešno stanje do **14 dana** (offline grace); 404/400/„disabled“/
+  „expired“/deaktiviran uređaj → `invalid`. Server pri startu tiho osveži ako je ključ unet.
+- `POST /api/license/deactivate` → oslobađa aktivaciju na ovom uređaju
+  (`/v1/client/licenses/deactivate`) i briše lokalno stanje.
+- CLI: `remi-os license status | activate <KEY> [--name <uređaj>] | validate | deactivate`.
+- **Core ne traži ključ** i ne zove Creem; `data/license.json` je jedini podatak o licenci.
+  `/api/license/*` je zaštićen loopback middleware-om (kao `/api/setup/*`).
+- Opcione env varijable: `REMI_CREEM_PRODUCT_ID` (ako je zadata, ključ mora biti za taj
+  proizvod), `REMI_CREEM_API` (default `https://api.creem.io`; test `https://test-api.creem.io`),
+  `REMI_LICENSE_INSTANCE_NAME` (default hostname).
+
 ## 5. Kompatibilnost
 
 - Firmware v4 (ESP32-S3 1.85C-BOX) ↔ Remi OS protocol v1: potvrđeno (testovi `test_ws.py`).

@@ -86,6 +86,25 @@
     <button type="button" id="btnRotateToken" class="btn small danger">Novi token</button>
   </section>
 
+  <section class="card" id="licenseCard">
+    <h2>Remi OS Pro licenca</h2>
+    <p class="muted small">Core je besplatan i open source. Pro licenca (Creem ključ) otključava Pro funkcije kad izađu
+    i podržava razvoj. Jedan ključ se aktivira na do 3 uređaja; provera radi i offline do 14 dana od poslednje uspešne provere.
+    Core nastavlja da radi i bez licence.</p>
+    <p id="licenseStatus" class="muted small" aria-live="polite">Učitavanje…</p>
+    <div class="row">
+      <input id="licenseKey" type="text" placeholder="CREEM-XXXXX-XXXXX-XXXXX" autocomplete="off"
+             aria-label="Licencni ključ" style="flex:1;min-width:220px;width:auto">
+      <button type="button" id="btnLicenseActivate" class="btn primary">Aktiviraj</button>
+    </div>
+    <div class="row">
+      <button type="button" id="btnLicenseCheck" class="btn small secondary">Proveri licencu</button>
+      <button type="button" id="btnLicenseDeactivate" class="btn small secondary" hidden>Deaktiviraj ovaj uređaj</button>
+    </div>
+    <p class="muted small">Ključ dobijaš na potvrdi kupovine i u e-pošti (Creem); ako ga izgubiš, potraži ga u Creem
+    customer portalu.</p>
+  </section>
+
   <nav class="nav">
     <button type="button" id="btnRefresh" class="btn secondary">Osveži</button>
     <a href="/setup" class="btn primary">Podešavanja (setup)</a>
