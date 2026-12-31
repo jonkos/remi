@@ -76,6 +76,22 @@ Sve implementacije moraju da poštuju ovo; robot profili i model katalog su poda
   `POST /api/setup/complete`, `GET /api/setup/qr.svg?data=...`.
 - `GET /api/parental/state`, `POST /api/parental/settings`.
 
+## 4.1 Companion API — roditeljski panel sa telefona (LAN, token)
+
+- Stranica: `GET /companion` (LAN dozvoljen; ista `panel.html`/`panel.js` kao `/panel`). Token se
+  prosleđuje kroz `?token=<server token>` (QR iz wizard-a: `pairing.companion_url`), JS ga upisuje
+  u `localStorage` i briše iz URL-a. Bez tokena (na računaru) koristi se loopback `/api/parental/*`.
+- API (token obavezan: `Authorization: Bearer <token>` ili `?token=<token>`; pogrešan/nema → 401):
+  - `GET /api/companion/state` → isti oblik kao `/api/parental/state` (usage, limiti, tiho vreme,
+    blocked, recent, pairing, robots).
+  - `POST /api/companion/settings` → ista validacija kao `/api/parental/settings`
+    (`daily_limit_min`, `bedtime_start`, `bedtime_end`).
+- Ostalo ostaje zatvoreno: `/`, `/setup`, `/panel`, `/api/setup/*`, `/api/parental/*` → sa LAN-a 403.
+- Token rotacija (`/api/setup/token/rotate`, samo sa računara) menja i companion pristup; stari
+  token dobija 401 (postojeće robot WS konekcije ostaju do prekida).
+- PWA manifest (`/manifest.webmanifest`) ima `start_url: /companion`; na telefonu „Add to Home
+  Screen“ otvara companion panel; na računaru isti URL radi kroz loopback bez tokena.
+
 ## 5. Kompatibilnost
 
 - Firmware v4 (ESP32-S3 1.85C-BOX) ↔ Remi OS protocol v1: potvrđeno (testovi `test_ws.py`).

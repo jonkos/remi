@@ -237,12 +237,20 @@ pytest -q
 - ✅ Windows pakovanje: `installer/windows/` (entry, PyInstaller spec onedir, Inno Setup 6,
   `build.ps1`), `packaging/manifest.json` (llama.cpp b13850 CPU/Vulkan/CUDA 12.4, FFmpeg
   8.1.4 LGPL, srpski Piper glas — URL 200 + SHA-256), `packaging/fetch_assets.py`.
-  **Build na Windows mašini nije izvršen u ovom okruženju** (Linux) — prvi build proveriti.
-- ✅ Linux/RPi: `installer/linux-rpi/install.sh` (systemd user servis; eksperimentalno).
+  **Verifikovano u GitHub Actions (`windows-latest`, run 52920711052)**: PyInstaller +
+  Inno Setup → `RemiOS-Setup.exe` (~230 MB) + `RemiOS.exe selftest` exit 0 (faster-whisper,
+  ctranslate2, onnxruntime, piper-tts, zeroconf, ffmpeg.exe, llama-server.exe, Piper TTS 91 KB
+  PCM). U CI-ju prolazi i tihi install/uninstall test: installer exit 0, firewall pravilo za 8770
+  dodato i uklonjeno, Start meni prečica, instalirani `RemiOS.exe selftest` OK (Piper TTS ~92 KB
+  PCM), uninstall briše exe/prečice/pravilo. Instalater traži UAC (admin) zbog firewall pravila.
+  Artifact: Actions → `RemiOS-Setup-windows` (~230 MB).
+- ✅ Linux/RPi: `installer/linux-rpi/install.sh` (systemd user servis; eksperimentalno);
+  `--no-systemd` režim je testiran u CI-ju (venv + paket sa STT/TTS + CLI `version`/`selftest` +
+  unit fajl). Pravi RPi (arm64) i systemd --user start još nisu testirani na uređaju.
 - ✅ Firmware: NVS `remicfg` + portal polja (host/port/token) + prefill link; `pio run`
   prolazi za `remi185` i `remi185_ota`.
 - ✅ Legacy `server/remi_server.py`: ispravljen wake protokol da prihvata i `{"cmd":...}`.
-- ✅ Testovi: `pytest` u `remi-os/` (68 testova: config, hardver/katalog, downloader,
+- ✅ Testovi: `pytest` u `remi-os/` (91 test: config, hardver/katalog, downloader,
   manager, wizard/panel API + LAN guard, `/v1` proxy, `/ws`, engine, TTS).
   Ručno/end-to-end: realan 35B llama-server preko `test-llm`, Piper TTS WAV preko API-ja,
   headless Chromium prolaz kroz ceo wizard (remote backend) i panel.
@@ -255,7 +263,20 @@ pytest -q
 - ✅ PyInstaller frozen build proveren na Linuxu sa istim `remios.spec`: `selftest` u frozen
   app-u prolazi (faster-whisper, ctranslate2, onnxruntime, piper-tts, zeroconf, Piper sinteza);
   frozen WS e2e (STT tiny → realan 35B LLM → Piper TTS → audio) prolazi; log se piše u
-  `<podaci>/logs/remi-os.log`. Windows/Inno faza još nije izvršena (potrebna Windows mašina).
-- 🔜 Sledeće: Windows build (PyInstaller + Inno) na pravoj mašini i test instalacije;
-  pre-download STT modela u wizard-u; licencni/atribucioni fajlovi; code signing;
-  Pro/licencni sloj tek posle pilot validacije; iOS companion/brain (vidi PLATFORMS.md).
+  `<podaci>/logs/remi-os.log`. Windows/Inno faza je verifikovana u GitHub Actions CI-ju (dole).
+- ✅ GitHub Actions CI (`.github/workflows/ci.yml`): Linux testovi (91) + `install.sh --no-systemd`
+  test (venv/paket/CLI/unit fajl) + Windows installer build + frozen selftest + tihi install +
+  **runtime API smoke** (health, /setup, /api/setup/state, manifest, test-tts, companion API) +
+  uninstall + artifact `RemiOS-Setup-windows`.
+- ✅ PWA: `manifest.webmanifest` + ikone (`static/icons/`) + `/manifest.webmanifest` ruta; head meta
+  za iOS „Add to Home Screen” (UI je i dalje loopback-only).
+- ✅ Inno Setup: `PrivilegesRequired=admin` (UAC) zbog firewall pravila za 8770.
+- ✅ Companion panel na telefonu (iOS/Android PWA preko LAN-a): `/companion?token=...` (QR u
+  wizard-u, korak 5), tokenom zaštićen `GET /api/companion/state` + `POST /api/companion/settings`
+  (Bearer ili `?token=`); `/setup`, `/panel`, `/api/setup/*`, `/api/parental/*` ostaju loopback.
+  Panel JS u companion režimu pamti token u localStorage, čisti token iz URL-a i skriva setup/QR/
+  rotaciju tokena. Testirano: pytest LAN guard + headless Chromium (učitavanje, reload bez tokena).
+- 🔜 Sledeće: ručni GUI test instalacije na pravoj Windows mašini (UAC dijalog, SmartScreen, model download u wizardu, stvarni LAN robot kroz firewall);
+  test na pravom RPi-u (arm64, systemd --user) i RPi `.img`; test flešovanja na stvarnom ESP32;
+  licencni/atribucioni fajlovi; code signing; Pro/licencni sloj tek posle pilot validacije;
+  iOS companion/brain (vidi PLATFORMS.md).

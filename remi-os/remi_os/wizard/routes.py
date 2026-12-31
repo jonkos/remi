@@ -77,6 +77,8 @@ def _pairing(runtime) -> dict[str, Any]:
         # Link koji se skenira telefonom DOK je telefon na robotovoj Remi-Setup mreži:
         # otvara robot portal sa već popunjenim IP-om računara, portom i tokenom.
         "portal_url": f"http://192.168.4.1/?host={ip}&port={port}&token={token}",
+        # Roditeljski panel na telefonu (LAN, token): QR u wizard-u vodi ovde.
+        "companion_url": f"http://{ip}:{port}/companion?token={token}",
     }
 
 
@@ -279,8 +281,7 @@ def build_router(runtime) -> APIRouter:
             raise HTTPException(status_code=500, detail=f"QR greska: {exc}") from exc
 
     # ------------------------------------------------------------------ panel
-    @router.get("/api/parental/state")
-    async def parental_state():
+    def _parental_payload() -> dict:
         cfg = runtime.config
         usage = runtime.engine.usage_today()
         lim = int(cfg.parental.daily_limit_min or 0)
@@ -302,8 +303,7 @@ def build_router(runtime) -> APIRouter:
             "robots": runtime.connected_robots(),
         }
 
-    @router.post("/api/parental/settings")
-    async def parental_settings(request: Request):
+    async def _apply_parental_patch(request: Request) -> dict:
         try:
             patch = await request.json()
         except Exception as exc:  # noqa: BLE001
@@ -315,5 +315,37 @@ def build_router(runtime) -> APIRouter:
         except ConfigError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         return {"ok": True, "parental": asdict(cfg.parental)}
+
+    def _companion_ok(request: Request) -> bool:
+        token = runtime.config.server.token
+        if not token:
+            return True
+        auth = request.headers.get("authorization", "")
+        if auth.lower().startswith("bearer ") and auth[7:].strip() == token:
+            return True
+        return request.query_params.get("token") == token
+
+    def _require_companion(request: Request) -> None:
+        if not _companion_ok(request):
+            raise HTTPException(status_code=401, detail="Nedostaje ili pogresan token.")
+
+    @router.get("/api/parental/state")
+    async def parental_state():
+        return _parental_payload()
+
+    @router.post("/api/parental/settings")
+    async def parental_settings(request: Request):
+        return await _apply_parental_patch(request)
+
+    # Companion API: roditeljski panel sa telefona (LAN, token). Vidi docs/PROTOCOL.md.
+    @router.get("/api/companion/state")
+    async def companion_state(request: Request):
+        _require_companion(request)
+        return _parental_payload()
+
+    @router.post("/api/companion/settings")
+    async def companion_settings(request: Request):
+        _require_companion(request)
+        return await _apply_parental_patch(request)
 
     return router

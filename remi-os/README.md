@@ -24,8 +24,11 @@ Arhitektura: [`../docs/REMiOS.md`](../docs/REMiOS.md) · platforme/hardver/iOS:
   upiše `http://<IP-računara>:8770/v1` i token.
 - **Setup wizard** u browseru (`/setup`) i **roditeljski panel** (`/panel`): dnevni limit,
   tiho vreme, statistika, poslednji razgovori, uparivanje robota (QR + token).
-- **PWA**: web UI ima `manifest.webmanifest` i ikone (`static/icons/`) — panel/wizard mogu
-  „Add to Home Screen“ na uređaju gde je UI dostupan (UI/API su inače samo na loopback-u).
+- **Roditeljski panel na telefonu (iOS/Android PWA):** wizard (korak 5) prikaže QR
+  `http://<IP>:8770/companion?token=...`; panel se otvara u Safari/Chrome i može na početni
+  ekran. Komunikacija ide preko tokenom zaštićenog `/api/companion/*` (LAN), dok `/setup`,
+  `/panel`, `/api/setup/*` i `/api/parental/*` ostaju isključivo na loopback-u.
+- **PWA**: `manifest.webmanifest` + ikone (`static/icons/`), `start_url=/companion`.
 - **Privatnost**: upravljački UI/API rade samo sa loopback-a; robot se autentikuje tokenom;
   podaci su u `%LOCALAPPDATA%\RemiOS` (Windows) / `~/.local/share/remi-os` (Linux).
 

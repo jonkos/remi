@@ -1,9 +1,24 @@
-/* Remi OS — roditeljski panel (vanilla JS). Podaci: GET /api/parental/state, refresh 10 s. */
+/* Remi OS — roditeljski panel (vanilla JS).
+   Na računaru (/panel): loopback API /api/parental/* bez tokena.
+   Na telefonu (/companion?token=...): LAN companion API /api/companion/* sa tokenom. */
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
   const state = { data: null, timer: null, tokenVisible: false };
   const FORM_IDS = ["dailyLimit", "bedtimeStart", "bedtimeEnd"];
+  const params = new URLSearchParams(window.location.search);
+  let TOKEN = (params.get("token") || "").trim();
+  if (TOKEN) {
+    try { localStorage.setItem("remi_token", TOKEN); } catch (_) {}
+    try {
+      params.delete("token");
+      const q = params.toString();
+      history.replaceState(null, "", location.pathname + (q ? "?" + q : "") + location.hash);
+    } catch (_) {}
+  } else {
+    try { TOKEN = (localStorage.getItem("remi_token") || "").trim(); } catch (_) { TOKEN = ""; }
+  }
+  const API = TOKEN ? "/api/companion" : "/api/parental";
 
   function el(tag, attrs = {}, children = []) {
     const node = document.createElement(tag);
@@ -31,16 +46,23 @@
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
+      const headers = {};
+      if (body !== null) headers["Content-Type"] = "application/json";
+      if (TOKEN) headers["Authorization"] = "Bearer " + TOKEN;
       const res = await fetch(path, {
         method,
-        headers: body !== null ? { "Content-Type": "application/json" } : undefined,
+        headers: Object.keys(headers).length ? headers : undefined,
         body: body !== null ? JSON.stringify(body) : undefined,
         signal: ctrl.signal,
       });
       const text = await res.text();
       let data = {};
       try { data = text ? JSON.parse(text) : {}; } catch (_) { data = { detail: text.slice(0, 300) }; }
-      if (!res.ok) throw new Error((data && data.detail) || ("HTTP " + res.status));
+      if (!res.ok) {
+        const e = new Error((data && data.detail) || ("HTTP " + res.status));
+        e.status = res.status;
+        throw e;
+      }
       return data;
     } catch (err) {
       if (err && err.name === "AbortError") throw new Error("Zahtev je trajao previše (timeout).");
@@ -132,10 +154,14 @@
 
   async function refresh() {
     try {
-      const data = await api("/api/parental/state");
+      const data = await api(API + "/state");
       render(data);
     } catch (err) {
-      setMsg("Ne mogu da osvežim podatke: " + err.message, "err");
+      if (err && (err.status === 401 || err.status === 403)) {
+        setMsg("Pristup panelu sa telefona traži token iz QR koda (Remi OS wizard → Poveži robota → panel na telefonu).", "err");
+      } else {
+        setMsg("Ne mogu da osvežim podatke: " + err.message, "err");
+      }
     }
   }
 
@@ -157,7 +183,7 @@
     status.className = "muted";
     status.textContent = "Čuvam…";
     try {
-      await api("/api/parental/settings", { method: "POST", body });
+      await api(API + "/settings", { method: "POST", body });
       status.className = "ok-text";
       status.textContent = "Sačuvano.";
       setMsg("");
@@ -173,6 +199,20 @@
   function bindEvents() {
     $("btnRefresh").addEventListener("click", refresh);
     $("btnSave").addEventListener("click", saveSettings);
+
+    if (TOKEN) {
+      const setupLink = document.querySelector('a[href="/setup"]');
+      if (setupLink) {
+        setupLink.removeAttribute("href");
+        setupLink.textContent = "Podešavanja su na računaru";
+        setupLink.style.opacity = "0.6";
+        setupLink.style.cursor = "default";
+      }
+      const rotate = $("btnRotateToken");
+      if (rotate) rotate.hidden = true;
+      const qr = $("qrImg");
+      if (qr) qr.hidden = true;
+    }
 
     $("btnShowToken").addEventListener("click", () => {
       const p = ((state.data && state.data.pairing) || {});

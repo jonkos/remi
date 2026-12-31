@@ -60,7 +60,7 @@ podaci (JSON/Python katalog) da se ne dupliraju po platformama.
 | Opcija | Šta je | Realnost |
 |---|---|---|
 | **A. Companion/controller** (SwiftUI app) | QR uparivanje robota, roditeljski panel, status, izveštaji; mozak je na Windows/RPi | ✅ najlakše, App Store bezbedno; prvi iOS korak |
-| **B. PWA** (Safari, „Add to Home Screen") | panel i (kasnije) telefon kao lice; wizard | ✅ web UI + PWA manifest/ikone (`/manifest.webmanifest`, `static/icons/`) — može Add to Home Screen na istom uređaju; UI je zaštićen na loopback, pa telefon ne može na panel računara bez companion API-ja; mikrofon preko HTTP LAN-a Safari blokira (traži HTTPS) |
+| **B. PWA companion** (Safari/Chrome, „Add to Home Screen") | roditeljski panel na telefonu preko LAN-a (token); panel/telefon kao lice kasnije | ✅ `/companion?token=...` + tokenom zaštićen `/api/companion/*` (QR u wizard-u, PWA manifest `start_url=/companion`); mikrofon preko HTTP LAN-a Safari blokira (traži HTTPS) |
 | **C. „Brain" app na iPhone-u** | Swift app sa ugrađenim llama.cpp (Metal), lokalni HTTP/WS server, whisper.cpp STT, TTS, isti `/ws` + `/v1` | ⚠️ izvodljivo, ali **samo dok je app u foreground-u / na punjaču** („Remi Dock" režim). iOS suspenduje app u pozadini; audio background mode može da ga drži, ali je podložno App Review-u |
 | **D. Apple Foundation Models (iOS 26+)** | LLM preko Apple on-device modela umesto download-a | ⚠️ kasnije kao dodatni backend; kvalitet srpskog, persona tagovi `<emote>/<move>` i prompt pravila treba proveriti; nije zamena za llama.cpp po kontroli |
 
@@ -74,9 +74,9 @@ podaci (JSON/Python katalog) da se ne dupliraju po platformama.
 - **Build:** treba macOS + Xcode; na Linuxu se iOS ne kompajlira (zato je ovo plan, ne kod).
 
 ### Preporučeni put za iOS
-1. **M0 (urađeno):** web panel/wizard + PWA manifest i ikone (`/manifest.webmanifest`, `static/icons/`)
-   — može „Add to Home Screen" na uređaju gde je UI dostupan; nije pravi brain; companion API za
-   telefon (tokenom zaštićen LAN pristup panelu) je sledeći korak za M1.
+1. **M0 (urađeno):** web panel/wizard + PWA manifest i ikone + **companion panel na telefonu**
+   (`/companion?token=...`, tokenom zaštićen LAN API `/api/companion/*`, QR u wizard-u).
+   Nije pravi brain; telefonski panel radi preko Safari/Chrome PWA.
 2. **M1 — iOS companion (SwiftUI):** WKWebView sa Remi OS panelom + QR skener za uparivanje +
    lokalna mreža; App Store recenzija laka. Ovo omogućava roditelju da svime upravlja sa iPhone-a.
 3. **M2 — iOS Brain:** Swift + llama.cpp (Swift package, Metal) + whisper.cpp + TTS (Piper ONNX
@@ -113,9 +113,9 @@ podaci (JSON/Python katalog) da se ne dupliraju po platformama.
 
 - **P0 (sada):** Windows build proveriti na Windowsu; ESP one-click flasher (factory bin);
   robot profili u wizard-u; mDNS `remi.local`; pre-download STT modela.
-- **P1:** još board-ova (ESP32-S3-BOX-3, StackChan/AtomS3, M5Stack…), gotova uputstva za
+- **P1:** iOS companion (SwiftUI) kao nadogradnja PWA companion-a; još board-ova (ESP32-S3-BOX-3, StackChan/AtomS3, M5Stack…), gotova uputstva za
   popularne gotove robote; macOS `.dmg`; RPi `.img`; Xiaozhi adapter (po potražnji).
-- **P2:** iOS companion (SwiftUI) + companion API (token LAN); Android companion; PWA service worker.
+- **P2:** Android companion; PWA service worker/offline; push obaveštenja; iOS brain (llama.cpp, foreground/dock).
 - **P3:** iOS/Android on-device brain (llama.cpp); telefon kao lice robota (PWA);
   računar kao robot (USB mic/speaker); Foundation Models backend.
 

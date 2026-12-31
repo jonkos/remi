@@ -562,6 +562,15 @@
     const qr = $("qrImg");
     qr.src = "/api/setup/qr.svg?data=" + encodeURIComponent(p.portal_url || p.qr || "");
     qr.alt = "QR kod za uparivanje robota (otvara Remi-Setup portal)";
+    const cq = $("companionQr");
+    const cl = $("companionLink");
+    const cc = $("companionCard");
+    if (cq) {
+      cq.src = "/api/setup/qr.svg?data=" + encodeURIComponent(p.companion_url || p.qr || "");
+      cq.hidden = !(p.companion_url || p.qr);
+    }
+    if (cl) cl.href = p.companion_url || "#";
+    if (cc) cc.hidden = !(p.companion_url || p.qr);
     renderRobotProfiles();
   }
 

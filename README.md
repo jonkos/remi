@@ -47,8 +47,10 @@ pytest -q                                  # tests
   `remi-os/bin/` (or use Ollama / LM Studio / a remote OpenAI-compatible endpoint).
 - The setup wizard downloads a model (Qwen3 GGUF catalog), prepares the STT model, tests the
   brain and voice, and shows a QR code to pair the robot.
-- The web UI is a PWA (`manifest.webmanifest` + icons) — you can add it to the home screen on
-  the device where the UI is reachable (the management UI itself stays loopback-only).
+- The web UI is a PWA (`manifest.webmanifest` + icons). The wizard shows a QR for the **parent
+  panel on a phone**: `/companion?token=...` (Safari/Chrome on the same Wi-Fi, add to home
+  screen); its LAN API `/api/companion/*` is token-protected, while `/setup`, `/panel` and
+  `/api/setup/*` stay loopback-only.
 
 ### Windows installer
 

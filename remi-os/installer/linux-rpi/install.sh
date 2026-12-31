@@ -3,6 +3,7 @@
 # Instalira paket u venv, pravi systemd user servis i pali ga.
 #
 #   bash installer/linux-rpi/install.sh
+#   bash installer/linux-rpi/install.sh --no-systemd   # venv + paket + unit fajl, bez systemctl (CI/test)
 #   REMI_OS_DATA=~/.local/share/remi-os bash installer/linux-rpi/install.sh
 #
 # Napomene:
@@ -20,6 +21,22 @@ DATA_DIR="${REMI_OS_DATA:-$HOME/.local/share/remi-os}"
 VENV="$DATA_DIR/venv"
 UNIT_DIR="$HOME/.config/systemd/user"
 UNIT="$UNIT_DIR/remi-os.service"
+NO_SYSTEMD=0
+
+for arg in "$@"; do
+  case "$arg" in
+    --no-systemd) NO_SYSTEMD=1 ;;
+    -h|--help)
+      echo "Upotreba: $0 [--no-systemd]"
+      echo "  --no-systemd  ne dira systemd --user (venv, paket i unit fajl se i dalje prave)"
+      exit 0
+      ;;
+    *)
+      echo "Nepoznat argument: $arg (vidi --help)" >&2
+      exit 2
+      ;;
+  esac
+done
 
 if [ "$(id -u)" -eq 0 ]; then
   echo "Nemoj kao root - pokreni kao obican korisnik (sudo je samo za apt pakete ako ih trazis)." >&2
@@ -59,15 +76,25 @@ PrivateTmp=true
 WantedBy=default.target
 EOF
 
-systemctl --user daemon-reload
-systemctl --user enable remi-os.service
-systemctl --user restart remi-os.service
+if [ "$NO_SYSTEMD" = "0" ]; then
+  systemctl --user daemon-reload
+  systemctl --user enable remi-os.service
+  systemctl --user restart remi-os.service
+else
+  echo "Preskocen systemd (--no-systemd); unit fajl je napisan u: $UNIT"
+fi
 
 IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
 echo ""
-echo "Remi OS je pokrenut (systemd user servis remi-os.service)."
+if [ "$NO_SYSTEMD" = "0" ]; then
+  echo "Remi OS je pokrenut (systemd user servis remi-os.service)."
+else
+  echo "Remi OS je instaliran (systemd nije pokrenut, --no-systemd)."
+  echo "  Rucno pokretanje: REMI_OS_HOME=$DATA_DIR $VENV/bin/remi-os serve --host 0.0.0.0 --no-browser"
+fi
 echo "  Setup wizard (otvori na Pi-ju): http://127.0.0.1:8770/setup"
 echo "  Robot/Racunar u LAN-u:          ws://${IP:-<IP>}:8770/ws (token iz wizard-a)"
+echo "  Roditeljski panel na telefonu:  QR u wizard-u (\"/companion?token=...\")"
 echo "  Status:        systemctl --user status remi-os.service"
 echo "  Logovi:        journalctl --user -u remi-os.service -f"
 echo "  Podaci:        $DATA_DIR"

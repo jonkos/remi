@@ -3,7 +3,7 @@
   "short_name": "Remi",
   "description": "Lokalni mozak za decjeg robota - podesavanja i roditeljski panel.",
   "lang": "sr",
-  "start_url": "/panel",
+  "start_url": "/companion",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",

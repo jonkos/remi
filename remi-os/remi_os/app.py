@@ -73,7 +73,9 @@ def create_app(runtime) -> FastAPI:
     @app.middleware("http")
     async def loopback_guard(request: Request, call_next):
         path = request.url.path
-        protected = path.startswith("/api/") or path in MANAGEMENT_UI_PATHS
+        # /companion i /api/companion/* su namenjeni telefonu u LAN-u; tamo token proveravaju rute.
+        companion_api = path.startswith("/api/companion/")
+        protected = (path.startswith("/api/") and not companion_api) or path in MANAGEMENT_UI_PATHS
         if protected and not is_loopback(_client_host(request)):
             return Response(content="Dozvoljeno samo sa ovog racunara.", status_code=403, media_type="text/plain")
         return await call_next(request)
@@ -109,6 +111,14 @@ def create_app(runtime) -> FastAPI:
 
     @app.get("/panel")
     async def panel_page():
+        f = STATIC_DIR / "panel.html"
+        if not f.exists():
+            raise HTTPException(status_code=404, detail="Panel UI nije instaliran.")
+        return FileResponse(str(f), media_type="text/html; charset=utf-8")
+
+    @app.get("/companion")
+    async def companion_page():
+        # Roditeljski panel za telefon u LAN-u (token); ista HTML stranica kao /panel.
         f = STATIC_DIR / "panel.html"
         if not f.exists():
             raise HTTPException(status_code=404, detail="Panel UI nije instaliran.")

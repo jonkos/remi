@@ -56,6 +56,8 @@ def test_setup_state_shape(client):
     assert s["recommended_model_ids"]
     assert any(m["recommended"] for m in s["models"])
     assert s["pairing"]["ws_url"].endswith(f":{s['pairing']['port']}/ws")
+    assert s["pairing"]["companion_url"].startswith("http://")
+    assert "/companion?token=" in s["pairing"]["companion_url"]
     assert s["pairing"]["token"] == s["config"]["server"]["token"]
     assert len(s["pairing"]["token"]) >= 20
     # katalog robota za wizard (korak 5)
@@ -135,6 +137,9 @@ def test_pages_exist(client):
     r = client.get("/panel")
     assert r.status_code == 200
     assert "/static/panel.js" in r.text
+    r = client.get("/companion")
+    assert r.status_code == 200
+    assert "/static/panel.js" in r.text
     for path in ("/static/app.js", "/static/panel.js", "/static/style.css"):
         assert client.get(path).status_code == 200
     # PWA: manifest + ikone (Add to Home Screen)
@@ -142,7 +147,7 @@ def test_pages_exist(client):
     assert r.status_code == 200
     assert "manifest+json" in r.headers["content-type"]
     m = r.json()
-    assert m["start_url"] == "/panel"
+    assert m["start_url"] == "/companion"
     assert m["display"] == "standalone"
     assert m["icons"]
     for icon in m["icons"]:
@@ -272,3 +277,43 @@ def test_openai_proxy_requires_token_and_forwards(client, runtime):
         srv.shutdown()
         srv.server_close()
         thread.join(timeout=5)
+
+
+def test_companion_panel_from_lan_with_token(runtime):
+    """Telefon u LAN-u: /companion je dostupan, /api/companion/* traži token; ostalo ostaje loopback."""
+    app = create_app(runtime)
+    token = runtime.config.server.token
+    with TestClient(app, client=("192.168.1.50", 54321)) as lan:
+        # stranica panela je dostupna sa LAN-a (token se unosi kroz QR/URL)
+        assert lan.get("/companion").status_code == 200
+        # menadžment UI/API i dalje nije dostupan sa LAN-a
+        assert lan.get("/setup").status_code == 403
+        assert lan.get("/panel").status_code == 403
+        assert lan.get("/api/setup/state").status_code == 403
+        assert lan.get("/api/parental/state").status_code == 403
+        # companion API bez tokena -> 401 (ne 403)
+        assert lan.get("/api/companion/state").status_code == 401
+        assert lan.post("/api/companion/settings", json={"daily_limit_min": 10}).status_code == 401
+        assert lan.get("/api/companion/state", params={"token": "pogresan"}).status_code == 401
+        # ispravan Bearer token
+        h = {"Authorization": f"Bearer {token}"}
+        r = lan.get("/api/companion/state", headers=h)
+        assert r.status_code == 200
+        data = r.json()
+        for key in ("usage", "daily_limit_min", "bedtime", "recent", "pairing", "robots"):
+            assert key in data
+        # upis roditeljskih podešavanja sa telefona
+        r = lan.post("/api/companion/settings", headers=h, json={
+            "daily_limit_min": 15, "bedtime_start": "20:30", "bedtime_end": "06:30"})
+        assert r.status_code == 200
+        assert runtime.config.parental.daily_limit_min == 15
+        assert runtime.config.parental.bedtime_start == "20:30"
+        # query token radi (npr. za jednostavne klijente)
+        assert lan.get("/api/companion/state", params={"token": token}).status_code == 200
+        # validacija ostaje ista
+        assert lan.post("/api/companion/settings", headers=h, json={"bedtime_start": "99:99"}).status_code == 400
+        # rotacija tokena važi i za companion API
+        new_token = "novi-token-1234567890"
+        runtime.update_config({"server": {"token": new_token}})
+        assert lan.get("/api/companion/state", headers=h).status_code == 401
+        assert lan.get("/api/companion/state", headers={"Authorization": f"Bearer {new_token}"}).status_code == 200
