@@ -14,6 +14,9 @@ Skript sam podize:
 - Remi OS server na svezem REMI_OS_HOME (setup_complete=False),
 - headless browser sa CDP screencast-om (1280x720): prolazi wizard, simulator (/sim),
   companion panel; ubacuje uvodnu/odjavnu slajd kartu; sklapa MP4 (H.264/AAC) + poster.
+
+Napomena: automatska Piper naracija (bez --no-voice) nije dovoljno dobra za finalni video;
+preporuceno je --no-voice pa ljudski glas/titlovi u montazi (vidi docs/VIDEO.md).
 """
 
 from __future__ import annotations
@@ -228,7 +231,7 @@ h1 span{color:#ffd54a}
 .small{color:#8a96ad;font-size:17px;margin-top:14px}
 </style></head><body><div class="wrap"><div class="face">🙂</div><div>
 <h1>Remi <span>OS</span></h1>
-<p class="tag">Lokalni mozak za dečjeg robota</p>
+<p class="tag">Local brain for a kids' robot</p>
 <div class="pills"><span>Windows</span><span>Linux</span><span>Raspberry Pi</span><span>Simulator u browseru</span></div>
 <p class="small">Bez oblaka · bez naloga · open source</p>
 </div></div></body></html>"""
@@ -291,9 +294,9 @@ h1 span{color:#ffd54a}
 </style></head><body><div class="wrap">
 <div class="face">🙂</div>
 <h1>Remi <span>OS</span></h1>
-<p class="tag">Lokalni mozak za dečjeg robota</p>
+<p class="tag">Local brain for a kids' robot</p>
 <div class="pills"><span>Windows</span><span>Linux</span><span>Raspberry Pi</span></div>
-<div class="links"><b>Uputstvo i demo:</b> jonkos.github.io/remi<br><b>Kod:</b> github.com/jonkos/remi</div>
+<div class="links"><b>Source:</b> github.com/jonkos/remi</div>
 <p class="small">Open source · lokalno · privatno</p>
 </div></body></html>"""
 
