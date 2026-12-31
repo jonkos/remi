@@ -14,7 +14,8 @@
 3. **Lokalni LLM**: ugrađen `llama-server` (llama.cpp) sa automatskim izborom modela po RAM/VRAM,
    ili već postojeći **Ollama** / **LM Studio**, ili bilo koji **remote** OpenAI-kompatibilni endpoint.
 4. **Mozak za robota**: postojeći Remi WebSocket protokol (`/ws`, kompatibilan sa firmware-om) +
-   **OpenAI-kompatibilni `/v1` proxy** za gotove robote koji pričaju OpenAI API.
+   **OpenAI-kompatibilni `/v1`** za gotove robote koji pričaju OpenAI API (chat/models proxy +
+   Audio API adapter: `/v1/audio/transcriptions` i `/v1/audio/speech`).
 5. **Govor**: faster-whisper (STT), Piper srpski (offline TTS, podrazumevano), StyleTTS2 (opciono),
    espeak-ng fallback.
 6. **Privatnost**: modeli, glasovi, razgovori i memorija ostaju na računaru roditelja

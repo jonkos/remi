@@ -32,7 +32,7 @@ podaci (JSON/Python katalog) da se ne dupliraju po platformama.
 |---|---|---|
 | **Remi robot** — ESP32-S3 Waveshare 1.85C-BOX, naš firmware | firmware v4 + QR iz wizard-a (portal `Remi-Setup`), WS `/ws` | ✅ podržano; **one-click flešer** `site/flash/` (factory build) ✅ |
 | **DIY ESP32-S3** | naš firmware (pinovi u `pins.h`), zatim isti portal + QR | ✅ podržano (build iz izvora) |
-| **Gotov robot / firmware sa OpenAI API-jem** (Base URL + API key u podešavanjima: StackChan, razni ESP32 AI chatbot firmware-i…) | u robotu upiši `http://<host>:8770/v1` + token iz wizard-a | ✅ podržano (proxy `/v1`); uputstva u profilu robota u wizard-u |
+| **Gotov robot / firmware sa OpenAI API-jem** (Base URL + API key u podešavanjima: StackChan, razni ESP32 AI chatbot firmware-i…) | u robotu upiši `http://<host>:8770/v1` + token iz wizard-a | ✅ podržano (proxy `/v1` + Audio API `/v1/audio/transcriptions` / `/v1/audio/speech`); uputstva u profilu robota u wizard-u |
 | **Raspberry Pi robot** | Remi OS se instalira na sam Pi (host = robot) uz USB mikrofon/zvučnik; ili Pi kao klijent | ✅ server na Pi-ju (eksperimentalno); lokalni zvuk na Pi-ju 🔜 |
 | **Telefon/tablet kao lice robota (PWA)** | browser (radi i na iOS Safari) + Remi WS | 🔜 planirano |
 | **Xiaozhi / StackChan specifični protokoli** | adapteri (Xiaozhi WS/MQTT) | 🔜 planirano; do tada ako firmware podržava OpenAI Base URL — radi kroz `/v1` |
