@@ -8,10 +8,13 @@
 #
 # Napomene:
 # - Radi kao obican korisnik (NE kao root); za systemd --user.
+# - RPi 4/5 64-bit (aarch64), Raspberry Pi OS Bookworm/Trixie, Python >= 3.11;
+#   32-bit armv7 nije podrzan (faster-whisper/piper-tts nemaju wheels).
 # - Za rad bez prijave: loginctl enable-linger "$USER"
 # - Model (GGUF) se ne skida ovde; bira se kroz setup wizard:
 #   http://127.0.0.1:8770/setup
 # - RPi image (gotov .img) je planiran kasnije; ovo je developerska instalacija.
+# - Test override-i: REMI_OS_ARCH, REMI_OS_PYTHON.
 
 set -euo pipefail
 
@@ -43,14 +46,33 @@ if [ "$(id -u)" -eq 0 ]; then
   exit 1
 fi
 
-if ! command -v python3 >/dev/null 2>&1; then
+# 32-bit ARM (armv7l i stariji, npr. RPi OS 32-bit) nema wheels za faster-whisper/piper-tts.
+ARCH="${REMI_OS_ARCH:-$(uname -m)}"
+case "$ARCH" in
+  armv5*|armv6*|armv7*|arm)
+    echo "32-bit ARM ($ARCH) nije podrzan: faster-whisper/piper-tts nemaju wheels za armv7." >&2
+    echo "Koristi 64-bit Raspberry Pi OS (aarch64) na Pi 4/5 (Bookworm/Trixie, Python >=3.11)." >&2
+    exit 1
+    ;;
+esac
+
+PYTHON_BIN="${REMI_OS_PYTHON:-python3}"
+if ! command -v "$PYTHON_BIN" >/dev/null 2>&1; then
   echo "Treba python3 (>=3.11). Na Raspberry Pi OS: sudo apt install python3 python3-venv python3-pip" >&2
+  exit 1
+fi
+if ! "$PYTHON_BIN" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)'; then
+  echo "Treba Python >= 3.11 (nadeno: $("$PYTHON_BIN" --version 2>&1 || echo nepoznato))." >&2
+  echo "Na Raspberry Pi OS to su Bookworm (3.11) ili Trixie (3.13)." >&2
   exit 1
 fi
 
 mkdir -p "$DATA_DIR"
 if [ ! -x "$VENV/bin/python" ]; then
-  python3 -m venv "$VENV"
+  if ! "$PYTHON_BIN" -m venv "$VENV"; then
+    echo "Pravljenje venv-a nije uspelo. Na Debian/Raspberry Pi OS: sudo apt install python3-venv python3-pip" >&2
+    exit 1
+  fi
 fi
 "$VENV/bin/python" -m pip install --upgrade pip
 "$VENV/bin/python" -m pip install "$APP_DIR[stt,tts]"

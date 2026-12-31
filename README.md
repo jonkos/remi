@@ -85,7 +85,8 @@ bash remi-os/installer/linux-rpi/install.sh
 Use a **64-bit** Raspberry Pi OS (Bookworm or Trixie, Python ≥3.11; Pi 4/5 recommended). CI
 verifies that the STT/TTS extras (`faster-whisper>=1.0`, `piper-tts>=1.2.0` and their native
 dependencies) resolve as `aarch64` manylinux wheels for Python 3.11. 32-bit armv7 is not supported.
-The script was tested in CI with `--no-systemd`; a run on a real Pi (systemd `--user`) and a
+The script checks the architecture and Python version up front and fails with instructions
+otherwise. It was tested in CI with `--no-systemd`; a run on a real Pi (systemd `--user`) and a
 ready-made `.img` are still to come.
 
 ## Firmware and one-click flashing

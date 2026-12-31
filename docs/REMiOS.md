@@ -246,7 +246,9 @@ pytest -q
   Artifact: Actions → `RemiOS-Setup-windows` (~230 MB).
 - ✅ Linux/RPi: `installer/linux-rpi/install.sh` (systemd user servis; eksperimentalno);
   `--no-systemd` režim je testiran u CI-ju (venv + paket sa STT/TTS + CLI `version`/`selftest` +
-  unit fajl). U CI-ju se proverava i da se `faster-whisper>=1.0` i `piper-tts>=1.2.0` (sa
+  unit fajl). Skripta odbija 32-bit ARM (`armv7l`) i Python < 3.11, sa jasnom porukom i uputstvom
+  (testirano u `tests/test_install_script.py`); `REMI_OS_ARCH`/`REMI_OS_PYTHON` su test override-i.
+  U CI-ju se proverava i da se `faster-whisper>=1.0` i `piper-tts>=1.2.0` (sa
   `ctranslate2`, `onnxruntime`, `av`, `tokenizers`) resolvuju kao **aarch64 (manylinux) wheels za
   Python 3.11 / RPi OS Bookworm** — dakle RPi 4/5 64-bit (Bookworm/Trixie, Python ≥3.11) ima
   gotove binarije; 32-bit armv7 nije podržan. Pravi RPi (arm64) i systemd --user start još nisu
@@ -254,9 +256,9 @@ pytest -q
 - ✅ Firmware: NVS `remicfg` + portal polja (host/port/token) + prefill link; `pio run`
   prolazi za `remi185` i `remi185_ota`.
 - ✅ Legacy `server/remi_server.py`: ispravljen wake protokol da prihvata i `{"cmd":...}`.
-- ✅ Testovi: `pytest` u `remi-os/` (95 test: config, hardver/katalog, downloader,
+- ✅ Testovi: `pytest` u `remi-os/` (100 test: config, hardver/katalog, downloader,
   manager, wizard/panel API + LAN guard, `/v1` proxy + streaming/SSE i `GET /v1/models`, `/ws`,
-  engine, TTS, flasher/factory asseti).
+  engine, TTS, flasher/factory asseti, install.sh guardovi).
   Ručno/end-to-end: realan 35B llama-server preko `test-llm`, Piper TTS WAV preko API-ja,
   headless Chromium prolaz kroz ceo wizard (remote backend) i panel.
 - ✅ Dodato posle prve runde: robot profili (`remi_os/robots.py`) + izbor robota u wizard-u;
@@ -269,7 +271,7 @@ pytest -q
   app-u prolazi (faster-whisper, ctranslate2, onnxruntime, piper-tts, zeroconf, Piper sinteza);
   frozen WS e2e (STT tiny → realan 35B LLM → Piper TTS → audio) prolazi; log se piše u
   `<podaci>/logs/remi-os.log`. Windows/Inno faza je verifikovana u GitHub Actions CI-ju (dole).
-- ✅ GitHub Actions CI (`.github/workflows/ci.yml`): Linux testovi (95) + provera aarch64
+- ✅ GitHub Actions CI (`.github/workflows/ci.yml`): Linux testovi (100) + provera aarch64
   wheel-a za RPi (Python 3.11) + `install.sh --no-systemd` test (venv/paket/CLI/unit fajl) +
   headless **browser wizard smoke** (Linux) + Windows installer build + frozen selftest + tihi
   install + **runtime API smoke** (health, /setup, /api/setup/state, manifest, test-tts,
