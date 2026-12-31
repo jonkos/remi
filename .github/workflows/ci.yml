@@ -99,6 +99,19 @@ jobs:
           REMI_OS_HOME="$REMI_OS_DATA" REMI_OS_MDNS=0 "$REMI_OS_DATA/venv/bin/remi-os" selftest
           test -f "$HOME/.config/systemd/user/remi-os.service"
 
+  ios-swift:
+    # iOS priprema: Swift paket (pairing QR parser, companion API klijent, Codable modeli)
+    # se kompajlira i testira na macOS runneru (Xcode/Swift dolazi uz macos-latest).
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Swift version
+        run: swift --version
+      - name: Build and test RemiCompanionKit (Swift package, iOS 16 / macOS 13)
+        working-directory: ios/RemiCompanionKit
+        run: swift test
+
   build-linux:
     runs-on: ubuntu-latest
     timeout-minutes: 45

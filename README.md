@@ -22,8 +22,9 @@
 | `firmware/` | ESP32-S3 firmware for the Waveshare 1.85C-BOX (LVGL face, I2S mic, PCM5101 audio, steppers, HC-SR04, Wi-Fi portal, OTA) + factory build script for browser flashing |
 | `cad/` | Parametric 3D models (Sculta-Pipe) and printable STL files for the robot base (v1 and v2) |
 | `site/` | Landing page and `site/flash/` — one-click ESP32 firmware flasher (ESP Web Tools) |
+| `ios/` | `RemiCompanionKit` — Swift package for the future iOS companion app (pairing QR parser, companion API client, Codable models, tests; builds with `swift test` on macOS) |
 | `server/` | Legacy single-file Remi server; superseded by `remi-os/`, kept for reference |
-| `docs/` | `REMiOS.md` (architecture), `PROTOCOL.md` (robot↔host protocol), `PLATFORMS.md` (platform/hardware support and iOS plan), `BOM.md` (bill of materials) |
+| `docs/` | `REMiOS.md` (architecture), `PROTOCOL.md` (robot↔host protocol), `PLATFORMS.md` (platform/hardware support and iOS plan), `IOS.md` (iOS companion/brain handoff), `BOM.md` (bill of materials) |
 
 **Not included in this repository:** LLM model weights (GGUF), Piper voice files, TTS voice
 samples, and internal business/marketing notes. Models and voices are downloaded by the Remi OS
@@ -149,6 +150,8 @@ See `docs/PROTOCOL.md` for the WebSocket protocol and `docs/REMiOS.md` for the a
 - [`docs/REMiOS.md`](docs/REMiOS.md) — architecture and product plan for Remi OS
 - [`docs/PROTOCOL.md`](docs/PROTOCOL.md) — Remi Protocol v1 (WebSocket + OpenAI proxy + pairing)
 - [`docs/PLATFORMS.md`](docs/PLATFORMS.md) — supported hosts/robots, iOS plan, "one click" flows
+- [`docs/IOS.md`](docs/IOS.md) — iOS companion/brain plan and handoff (Swift kit, M1/M2)
+- [`ios/README.md`](ios/README.md) — `RemiCompanionKit` Swift package (pairing + companion API)
 - [`docs/BOM.md`](docs/BOM.md) — bill of materials for the robot hardware
 - [`cad/README.md`](cad/README.md), [`cad/v2/README.md`](cad/v2/README.md) — 3D printing notes
 - [`firmware/README.md`](firmware/README.md), [`remi-os/README.md`](remi-os/README.md)

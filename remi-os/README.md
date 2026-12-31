@@ -219,8 +219,12 @@ tekstualni `ask`, engine (wake/tagovi/memorija/upotreba/roditeljski režim; `pro
 simulator (`/sim`, `sim_url`, podržani profili), robot profili, mDNS, STT
 priprema, CPU fallback i PyAV dekodiranje (44.1 kHz stereo → 16 kHz mono), packaging helperi
 (zip/tar, symlink + exec bit, auto-arm64), `install.sh` guardovi (armv7/Python verzija),
-Linux build/install-service skripte, flasher/factory assets, CLI i realna Piper sinteza (ako
-je glas dostupan na mašini).
+Linux build/install-service skripte, flasher/factory assets, companion ugovor sa iOS Swift
+kitom (`tests/test_companion_contract.py` + `ios/RemiCompanionKit/Tests/.../companion_state.json`),
+CLI i realna Piper sinteza (ako je glas dostupan na mašini).
+
+iOS Swift paket se testira odvojeno (macOS/Xcode): `cd ../ios/RemiCompanionKit && swift test`
+(CI job `ios-swift`).
 
 **Runtime API smoke (frozen server):**
 ```bash

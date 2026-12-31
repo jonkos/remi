@@ -278,7 +278,7 @@ pytest -q
 - ✅ Firmware: NVS `remicfg` + portal polja (host/port/token) + prefill link; `pio run`
   prolazi za `remi185` i `remi185_ota`.
 - ✅ Legacy `server/remi_server.py`: ispravljen wake protokol da prihvata i `{"cmd":...}`.
-- ✅ Testovi: `pytest` u `remi-os/` (125 test: config, hardver/katalog, downloader,
+- ✅ Testovi: `pytest` u `remi-os/` (127 test: config, hardver/katalog, downloader,
   manager, wizard/panel API + LAN guard, `/v1` proxy + streaming/SSE i `GET /v1/models`,
   OpenAI Audio API (transcriptions/speech, token, LAN, mp3), `/ws` + tekstualni `ask`,
   engine `process_text` (bez STT-a, prazan tekst, roditeljski blok), simulacija robota
@@ -298,9 +298,10 @@ pytest -q
   app-u prolazi (faster-whisper, ctranslate2, onnxruntime, piper-tts, zeroconf, Piper sinteza);
   frozen WS e2e (STT tiny → realan 35B LLM → Piper TTS → audio) prolazi; log se piše u
   `<podaci>/logs/remi-os.log`. Windows/Inno faza je verifikovana u GitHub Actions CI-ju (dole).
-- ✅ GitHub Actions CI (`.github/workflows/ci.yml`): Linux testovi (125) + provera aarch64
+- ✅ GitHub Actions CI (`.github/workflows/ci.yml`): Linux testovi (127) + provera aarch64
   wheel-a za RPi (Python 3.11) + `install.sh --no-systemd` test (venv/paket/CLI/unit fajl) +
-  headless **browser smoke** (Linux; wizard + companion + simulator `/sim`) + **`test-linux-arm64`** (pravi arm64 runner: pytest,
+  headless **browser smoke** (Linux; wizard + companion + simulator `/sim`) + **`ios-swift`**
+  (`swift test` na macOS runneru za `ios/RemiCompanionKit`) + **`test-linux-arm64`** (pravi arm64 runner: pytest,
   import check, install.sh, selftest) + **`build-linux`/`build-linux-arm64`** (portable tarball,
   frozen selftest, API smoke, browser smoke x64, artifact `RemiOS-linux-x64`/`-arm64`) +
   Windows installer build + frozen selftest + tihi install + **runtime API smoke** (health,
@@ -315,6 +316,13 @@ pytest -q
   (Bearer ili `?token=`); `/setup`, `/panel`, `/api/setup/*`, `/api/parental/*` ostaju loopback.
   Panel JS u companion režimu pamti token u localStorage, čisti token iz URL-a i skriva setup/QR/
   rotaciju tokena. Testirano: pytest LAN guard + headless Chromium (učitavanje, reload bez tokena).
+- ✅ iOS priprema: Swift paket `ios/RemiCompanionKit` (Foundation-only; iOS 16+/macOS 13+):
+  `RemiPairing` (parser za `remi://pair` i `/companion`/`/sim` linkove), `CompanionClient`
+  (async/await za `/api/companion/state` i `/api/companion/settings`, Bearer token) i Codable
+  modeli. JSON fixture `companion_state.json` je zajednički ugovor: Swift testovi ga dekodiraju,
+  a `tests/test_companion_contract.py` proverava da server vraća isti oblik (ključevi + tipovi).
+  CI job `ios-swift` (`swift test` na macOS runneru). Handoff plan (M1 SwiftUI koraci, M2 brain
+  ograničenja, Info.plist/ATS/Keychain): `docs/IOS.md`.
 - ✅ Simulator robota u browseru (`/sim`, PWA): računar/telefon kao robot na istom `/ws` protokolu —
   tekstualni unos (`{"ask":"..."}` → engine `process_text`, bez STT-a/wake), push-to-talk mikrofon
   (16 kHz PCM + `{"end":true}`), prikaz stanja/emocija i puštanje PCM odgovora; token iz

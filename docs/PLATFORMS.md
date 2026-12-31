@@ -64,7 +64,7 @@ podaci (JSON/Python katalog) da se ne dupliraju po platformama.
 
 | Opcija | Šta je | Realnost |
 |---|---|---|
-| **A. Companion/controller** (SwiftUI app) | QR uparivanje robota, roditeljski panel, status, izveštaji; mozak je na Windows/RPi | ✅ najlakše, App Store bezbedno; prvi iOS korak |
+| **A. Companion/controller** (SwiftUI app) | QR uparivanje robota, roditeljski panel, status, izveštaji; mozak je na Windows/RPi | ✅ pripremljeno: `ios/RemiCompanionKit` (Swift paket: QR pairing parser, companion API klijent, Codable modeli; `swift test` u CI-ju) + JSON ugovor sa serverom; SwiftUI UI sledeći korak (vidi `docs/IOS.md`) |
 | **B. PWA companion** (Safari/Chrome, „Add to Home Screen") | roditeljski panel na telefonu preko LAN-a (token); panel/telefon kao lice kasnije | ✅ `/companion?token=...` + tokenom zaštićen `/api/companion/*` (QR u wizard-u, PWA manifest `start_url=/companion`); mikrofon preko HTTP LAN-a Safari blokira (traži HTTPS) |
 | **C. „Brain" app na iPhone-u** | Swift app sa ugrađenim llama.cpp (Metal), lokalni HTTP/WS server, whisper.cpp STT, TTS, isti `/ws` + `/v1` | ⚠️ izvodljivo, ali **samo dok je app u foreground-u / na punjaču** („Remi Dock" režim). iOS suspenduje app u pozadini; audio background mode može da ga drži, ali je podložno App Review-u |
 | **D. Apple Foundation Models (iOS 26+)** | LLM preko Apple on-device modela umesto download-a | ⚠️ kasnije kao dodatni backend; kvalitet srpskog, persona tagovi `<emote>/<move>` i prompt pravila treba proveriti; nije zamena za llama.cpp po kontroli |
@@ -84,6 +84,11 @@ podaci (JSON/Python katalog) da se ne dupliraju po platformama.
    Nije pravi brain; telefonski panel radi preko Safari/Chrome PWA.
 2. **M1 — iOS companion (SwiftUI):** WKWebView sa Remi OS panelom + QR skener za uparivanje +
    lokalna mreža; App Store recenzija laka. Ovo omogućava roditelju da svime upravlja sa iPhone-a.
+   **Urađeno:** Swift paket `ios/RemiCompanionKit` (pairing parser za `remi://pair` i
+   `/companion`/`/sim` linkove, `CompanionClient` za `/api/companion/state` i
+   `/api/companion/settings`, Codable modeli sa fixture-om) + CI job `ios-swift` (`swift test` na
+   macOS runneru) + Python contract test (`tests/test_companion_contract.py`); detaljan handoff:
+   [`IOS.md`](IOS.md).
 3. **M2 — iOS Brain:** Swift + llama.cpp (Swift package, Metal) + whisper.cpp + TTS (Piper ONNX
    ili AVSpeechSynthesizer ako srpski zadovoljava) + mali HTTP/WS server; isti `PROTOCOL.md`.
    Jasno u UI: „Remi radi dok je aplikacija otvorena i telefon na punjaču" + Wi-Fi/zaključavanje

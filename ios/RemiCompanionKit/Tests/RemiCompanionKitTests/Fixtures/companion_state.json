@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-31",
+  "usage": {
+    "seconds": 12.5,
+    "turns": 2,
+    "wakes": 1
+  },
+  "seconds_used": 12.5,
+  "turns": 2,
+  "wakes": 1,
+  "daily_limit_min": 30,
+  "remaining_min": 30.0,
+  "bedtime": {
+    "start": "21:00",
+    "end": "07:00"
+  },
+  "blocked": null,
+  "recent": [
+    {
+      "ts": "2026-12-31T10:00:00+00:00",
+      "user": "Zdravo Remi",
+      "assistant": "Ćao! Ja sam Remi."
+    }
+  ],
+  "pairing": {
+    "host": "192.168.1.10",
+    "port": 8770,
+    "token": "test-token-0123456789abcdef",
+    "ws_url": "ws://192.168.1.10:8770/ws",
+    "api_base": "http://192.168.1.10:8770/v1",
+    "qr": "remi://pair?host=192.168.1.10&port=8770&token=test-token-0123456789abcdef",
+    "portal_url": "http://192.168.4.1/?host=192.168.1.10&port=8770&token=test-token-0123456789abcdef",
+    "companion_url": "http://192.168.1.10:8770/companion?token=test-token-0123456789abcdef",
+    "sim_url": "http://192.168.1.10:8770/sim?token=test-token-0123456789abcdef"
+  },
+  "robots": []
+}
