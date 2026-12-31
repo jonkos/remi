@@ -144,7 +144,8 @@ Piper glas), PyInstaller onedir, kopiranje binara/glasa i Inno Setup 6. Rezultat
 `RemiOS-Setup.exe` (~230 MB, artifact `RemiOS-Setup-windows` u Actions-u). Frozen
 `RemiOS.exe selftest` u CI-ju vraća exit 0: UI, persona, qrcode, faster-whisper, ctranslate2,
 onnxruntime, piper-tts, zeroconf, `ffmpeg.exe` i `llama-server.exe` u `bin/`, Piper glas i
-realna TTS sinteza (Piper, ~90 KB PCM). U CI-ju prolazi i headless browser smoke wizarda\n(Windows runner, Edge/Chrome, nad instaliranim serverom) i tihi install/uninstall test:
+realna TTS sinteza (Piper, ~90 KB PCM). U CI-ju prolazi i headless browser smoke wizarda
+(Windows runner, Edge/Chrome, nad instaliranim serverom) i tihi install/uninstall test:
 instalater exit 0, firewall pravilo za 8770 dodato i uklonjeno, Start meni prečica,
 instalirani `RemiOS.exe selftest` OK (Piper TTS ~92 KB PCM), uninstall briše exe/prečice/pravilo.
 Instalater traži UAC (admin) zbog firewall pravila;
