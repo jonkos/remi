@@ -69,6 +69,39 @@ jobs:
         shell: pwsh
         run: |
           Get-ChildItem remi-os\dist-installer | Format-List Name, Length
+      - name: Install/uninstall smoke test (silent installer)
+        shell: pwsh
+        run: |
+          $installer = Resolve-Path "remi-os\dist-installer\RemiOS-Setup.exe"
+          $p = Start-Process -FilePath $installer -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/SP-" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Installer exit code $($p.ExitCode)" }
+          $installedDir = Join-Path $env:LOCALAPPDATA "Programs\RemiOS"
+          $exe = Join-Path $installedDir "RemiOS.exe"
+          if (-not (Test-Path $exe)) { throw "Installed exe not found: $exe" }
+          Write-Host "Installed:" $exe
+          $rule = & netsh advfirewall firewall show rule "name=Remi OS (robot)" 2>&1 | Out-String
+          if ($rule -notmatch "Remi OS \(robot\)") { Write-Host $rule; throw "Firewall rule not found after install" }
+          Write-Host "Firewall rule present"
+          $env:REMI_OS_HOME = Join-Path $env:RUNNER_TEMP "remi-installed-home"
+          $env:REMI_OS_MDNS = "0"
+          $sp = Start-Process -FilePath $exe -ArgumentList "selftest" -Wait -PassThru
+          Write-Host "installed selftest exit:" $sp.ExitCode
+          $log = Join-Path $env:REMI_OS_HOME "logs\selftest.log"
+          if (Test-Path $log) { Get-Content $log } else { Write-Host "selftest.log nije napravljen" }
+          if ($sp.ExitCode -ne 0) { throw "Installed selftest failed" }
+          $sm = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Remi OS\Remi OS.lnk"
+          if (-not (Test-Path $sm)) { Write-Host "Start menu shortcut nije nadjen:" $sm } else { Write-Host "Start menu shortcut OK" }
+          $uninst = Join-Path $installedDir "unins000.exe"
+          if (-not (Test-Path $uninst)) { throw "Uninstaller missing" }
+          $u = Start-Process -FilePath $uninst -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/SP-" -Wait -PassThru
+          if ($u.ExitCode -ne 0) { throw "Uninstaller exit code $($u.ExitCode)" }
+          for ($i = 0; $i -lt 60 -and (Test-Path $exe); $i++) { Start-Sleep -Seconds 1 }
+          if (Test-Path $exe) { throw "RemiOS.exe still exists after uninstall" }
+          Start-Sleep -Seconds 2
+          $rule2 = & netsh advfirewall firewall show rule "name=Remi OS (robot)" 2>&1 | Out-String
+          if ($rule2 -match "Remi OS \(robot\)") { throw "Firewall rule still exists after uninstall" }
+          Write-Host "Install/uninstall smoke test passed"
+
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:
