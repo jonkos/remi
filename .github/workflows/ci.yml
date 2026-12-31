@@ -64,6 +64,37 @@ jobs:
           test -f "$HOME/.config/systemd/user/remi-os.service"
           grep -q "ExecStart=$REMI_OS_DATA/venv/bin/remi-os serve" "$HOME/.config/systemd/user/remi-os.service"
 
+  test-linux-arm64:
+    # Ravna provera za Raspberry Pi 4/5 (64-bit): pravi aarch64 wheels + install.sh + selftest.
+    # GitHub-hosted arm64 runner je dostupan samo za javne repozitorijume (label ubuntu-24.04-arm).
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Remi OS (STT/TTS extras) on arm64
+        working-directory: remi-os
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[stt,tts,dev]"
+      - name: Run tests on arm64
+        working-directory: remi-os
+        run: python -m pytest -q
+      - name: Import check (native aarch64 wheels - faster-whisper, piper, onnxruntime, ctranslate2, av)
+        working-directory: remi-os
+        run: |
+          python -c "import remi_os, faster_whisper, piper_tts, onnxruntime, ctranslate2, av; print('arm64 imports ok', remi_os.__version__, 'av', av.__version__)"
+      - name: Test installer script on arm64 (--no-systemd)
+        run: |
+          export REMI_OS_DATA="$RUNNER_TEMP/remi-os-data"
+          bash remi-os/installer/linux-rpi/install.sh --no-systemd
+          test -x "$REMI_OS_DATA/venv/bin/remi-os"
+          "$REMI_OS_DATA/venv/bin/remi-os" version
+          REMI_OS_HOME="$REMI_OS_DATA" REMI_OS_MDNS=0 "$REMI_OS_DATA/venv/bin/remi-os" selftest
+          test -f "$HOME/.config/systemd/user/remi-os.service"
+
   build-windows:
     runs-on: windows-latest
     timeout-minutes: 50
