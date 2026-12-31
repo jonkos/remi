@@ -32,6 +32,18 @@ jobs:
           node --check remi-os/remi_os/wizard/static/panel.js
           python -c "import json; json.load(open('remi-os/packaging/manifest.json')); json.load(open('site/flash/manifest.json')); print('json ok')"
           bash -n remi-os/installer/linux-rpi/install.sh
+      - name: Browser wizard smoke (headless Chrome/Chromium)
+        working-directory: remi-os
+        run: |
+          export REMI_OS_HOME="$RUNNER_TEMP/remi-browser-home"
+          export REMI_OS_MDNS=0
+          python -m remi_os serve --no-browser --host 127.0.0.1 --port 8796 > "$RUNNER_TEMP/remi-browser-srv.log" 2>&1 &
+          SRV=$!
+          trap 'kill $SRV 2>/dev/null || true' EXIT
+          for i in $(seq 1 120); do curl -sf http://127.0.0.1:8796/health >/dev/null && break; sleep 0.5; done
+          python scripts/browser_smoke.py --base-url http://127.0.0.1:8796
+          tail -20 "$RUNNER_TEMP/remi-browser-srv.log"
+
       - name: Test Linux / Raspberry Pi installer script (--no-systemd)
         run: |
           export REMI_OS_DATA="$RUNNER_TEMP/remi-os-data"
@@ -150,6 +162,32 @@ jobs:
           }
           Write-Host "Runtime API smoke passed"
           exit 0
+      - name: Browser wizard smoke (installed server, Edge/Chrome)
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:LOCALAPPDATA "Programs\RemiOS\RemiOS.exe"
+          $env:REMI_OS_HOME = Join-Path $env:RUNNER_TEMP "remi-browser-home"
+          $env:REMI_OS_MDNS = "0"
+          $srv = Start-Process -FilePath $exe -ArgumentList "serve","--no-browser","--host","127.0.0.1","--port","8796" -PassThru
+          try {
+            $ok = $false
+            for ($i = 0; $i -lt 90; $i++) {
+              Start-Sleep -Seconds 1
+              try {
+                $h = Invoke-RestMethod "http://127.0.0.1:8796/health" -TimeoutSec 3
+                if ($h.ok) { $ok = $true; break }
+              } catch {}
+            }
+            if (-not $ok) { throw "Remi OS server nije podigao /health" }
+            & "remi-os\.venv-win\Scripts\python.exe" "remi-os\scripts\browser_smoke.py" --base-url "http://127.0.0.1:8796"
+            if ($LASTEXITCODE -ne 0) { throw "browser_smoke failed ($LASTEXITCODE)" }
+          } finally {
+            if ($srv -and -not $srv.HasExited) { Stop-Process -Id $srv.Id -Force -ErrorAction SilentlyContinue }
+            Get-Process RemiOS -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds 1
+          }
+          exit 0
+
       - name: Uninstall (silent) and cleanup checks
         shell: pwsh
         run: |

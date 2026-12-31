@@ -132,7 +132,7 @@ def test_stt_available_flag(tmp_path):
 
 
 @pytest.mark.skipif(not (VOICE_DIR / "sr_RS-serbski_institut-medium.onnx").is_file(),
-                    reason="srpski Piper glas nije na devboxu")
+                    reason="srpski Piper glas nije dostupan na masini")
 def test_piper_real_synthesis(tmp_path):
     cfg, paths, eng = make_engine(tmp_path, tts_engine="piper")
     for name in ("sr_RS-serbski_institut-medium.onnx", "sr_RS-serbski_institut-medium.onnx.json"):
