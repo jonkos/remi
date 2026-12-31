@@ -10,8 +10,10 @@
 
 ## 0. Priprema (zajedničko)
 
-- [ ] Preuzmi release sa GitHub-a (`v0.1.0-preview`) ili artefakte iz CI-ja; sačuvaj
-      `SHA256SUMS.txt`.
+- [ ] Preuzmi **najnoviji build**: artefakte iz CI-ja (`RemiOS-Setup-windows`,
+      `RemiOS-linux-x64`/`-arm64` na Actions runu) ili novi GitHub release; sačuvaj
+      `SHA256SUMS.txt`. **Napomena:** aktuelni `v0.1.0-preview` release je stariji build
+      (pre engleskog UI-a i Pro licence) — proveri datum pre testa.
 - [ ] Proveri SHA-256 preuzetih fajlova:
       - Windows: `Get-FileHash .\RemiOS-Setup.exe -Algorithm SHA256`
       - Linux/RPi: `sha256sum RemiOS-linux-x64.tar.gz` / `RemiOS-linux-arm64.tar.gz`
