@@ -278,9 +278,11 @@ pytest -q
 - ✅ Firmware: NVS `remicfg` + portal polja (host/port/token) + prefill link; `pio run`
   prolazi za `remi185` i `remi185_ota`.
 - ✅ Legacy `server/remi_server.py`: ispravljen wake protokol da prihvata i `{"cmd":...}`.
-- ✅ Testovi: `pytest` u `remi-os/` (120 test: config, hardver/katalog, downloader,
+- ✅ Testovi: `pytest` u `remi-os/` (125 test: config, hardver/katalog, downloader,
   manager, wizard/panel API + LAN guard, `/v1` proxy + streaming/SSE i `GET /v1/models`,
-  OpenAI Audio API (transcriptions/speech, token, LAN, mp3), `/ws`, engine, TTS, STT dekodiranje
+  OpenAI Audio API (transcriptions/speech, token, LAN, mp3), `/ws` + tekstualni `ask`,
+  engine `process_text` (bez STT-a, prazan tekst, roditeljski blok), simulacija robota
+  (`/sim` stranica + pairing `sim_url` + profili), TTS, STT dekodiranje
   (PyAV 44.1 kHz stereo → 16 kHz mono), flasher/factory asseti, install.sh guardovi,
   fetch_assets tar/symlink/exec + auto-arm64, Linux build/install-service skripte).
   Ručno/end-to-end: realan 35B llama-server preko `test-llm`, Piper TTS WAV preko API-ja,
@@ -296,9 +298,9 @@ pytest -q
   app-u prolazi (faster-whisper, ctranslate2, onnxruntime, piper-tts, zeroconf, Piper sinteza);
   frozen WS e2e (STT tiny → realan 35B LLM → Piper TTS → audio) prolazi; log se piše u
   `<podaci>/logs/remi-os.log`. Windows/Inno faza je verifikovana u GitHub Actions CI-ju (dole).
-- ✅ GitHub Actions CI (`.github/workflows/ci.yml`): Linux testovi (120) + provera aarch64
+- ✅ GitHub Actions CI (`.github/workflows/ci.yml`): Linux testovi (125) + provera aarch64
   wheel-a za RPi (Python 3.11) + `install.sh --no-systemd` test (venv/paket/CLI/unit fajl) +
-  headless **browser wizard smoke** (Linux) + **`test-linux-arm64`** (pravi arm64 runner: pytest,
+  headless **browser smoke** (Linux; wizard + companion + simulator `/sim`) + **`test-linux-arm64`** (pravi arm64 runner: pytest,
   import check, install.sh, selftest) + **`build-linux`/`build-linux-arm64`** (portable tarball,
   frozen selftest, API smoke, browser smoke x64, artifact `RemiOS-linux-x64`/`-arm64`) +
   Windows installer build + frozen selftest + tihi install + **runtime API smoke** (health,
@@ -313,6 +315,14 @@ pytest -q
   (Bearer ili `?token=`); `/setup`, `/panel`, `/api/setup/*`, `/api/parental/*` ostaju loopback.
   Panel JS u companion režimu pamti token u localStorage, čisti token iz URL-a i skriva setup/QR/
   rotaciju tokena. Testirano: pytest LAN guard + headless Chromium (učitavanje, reload bez tokena).
+- ✅ Simulator robota u browseru (`/sim`, PWA): računar/telefon kao robot na istom `/ws` protokolu —
+  tekstualni unos (`{"ask":"..."}` → engine `process_text`, bez STT-a/wake), push-to-talk mikrofon
+  (16 kHz PCM + `{"end":true}`), prikaz stanja/emocija i puštanje PCM odgovora; token iz
+  `?token=` se čisti iz URL-a i pamti u browseru. `pairing.sim_url` u `/api/setup/state` i wizard
+  koraku 5 (kartica „Simulator robota“); profili `pc-audio` i `phone-pwa` sada **supported**
+  (mikrofon na telefonu preko LAN http-a traži HTTPS/localhost — dokumentovano). Browser smoke
+  (Linux/Windows/frozen Linux) sada vozi i `/sim` round-trip (pošalji „Zdravo“ → odgovor lažnog LLM-a).
+  Lokalno: browser smoke „wizard + companion + simulator OK“.
 - ✅ OpenAI Audio API adapter: `/v1/audio/transcriptions` (faster-whisper) i `/v1/audio/speech`
   (Piper; wav/pcm/mp3) za gotove robote/firmware-e koji zovu Whisper/TTS umesto Remi WS-a.
   `python-multipart` dodat u zavisnosti (i u PyInstaller hiddenimports); `response_format`

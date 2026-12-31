@@ -110,19 +110,37 @@ ROBOT_PROFILES: list[RobotProfile] = [
     ),
     RobotProfile(
         id="pc-audio",
-        name="Računar kao robot (USB mikrofon + zvučnik)",
-        description="Bez robota: govoriš u mikrofon računara, Remi odgovara na zvučniku.",
-        status=STATUS_PLANNED,
-        protocol="lokalni zvuk (u pripremi)",
-        steps=("U pripremi: snimanje mikrofona i puštanje zvuka kroz zvučnik računara uz iste wake/pravila.",),
+        name="Računar kao robot (mikrofon + zvučnik u browseru)",
+        description=("Bez robota: otvori simulator u browseru na računaru — mikrofon računara je ulaz, "
+                     "zvučnik izlaz, a lice prati stanje/emocije. Isti WS protokol i pravila kao robot."),
+        status=STATUS_SUPPORTED,
+        protocol="Simulator /sim (PWA, Remi WebSocket + PCM)",
+        steps=(
+            "Otvori simulator u browseru na ovom računaru: {sim_url}",
+            "Sačekaj da piše „Povezan“ (stranica se sama povezuje na ws://{host}:{port}/ws tokenom iz linka).",
+            "Kucaj poruku i pritisni „Pošalji“, ili pritisni „Drži i govori“ (mikrofon) — browser šalje "
+            "16 kHz PCM i pušta Remijev odgovor.",
+            "Mikrofon u browseru radi na http://127.0.0.1 (localhost); preko LAN-a/telefona traži HTTPS.",
+        ),
+        notes=("Simulator je obična web stranica (/sim) — radi u Chrome/Edge/Firefox; odgovor stiže kao "
+               "isti audio tok kao na robotu. Roditeljski limiti i tiho vreme važe i ovde."),
     ),
     RobotProfile(
         id="phone-pwa",
         name="Telefon/tablet kao lice robota (PWA)",
-        description="Telefon u browseru (radi i na iPhone-u preko Safari-ja) kao ekran/lice robota.",
-        status=STATUS_PLANNED,
-        protocol="PWA + Remi WebSocket (u pripremi)",
-        steps=("U pripremi: PWA „telefon kao robot“ (Add to Home Screen); mikrofon traži HTTPS na LAN-u.",),
+        description=("Telefon u browseru (i na iPhone-u preko Safari-ja) kao ekran/lice robota: simulator "
+                     "otvoren sa telefona na istoj Wi-Fi mreži; tekstualni unos radi odmah."),
+        status=STATUS_SUPPORTED,
+        protocol="PWA /sim (WS + tekst; mikrofon traži HTTPS)",
+        steps=(
+            "Na telefonu (ista Wi-Fi mreža) otvori: {sim_url}",
+            "Dodaj na početni ekran (Share → Add to Home Screen) — token se pamti u browseru.",
+            "Kucaj poruku i pritisni „Pošalji“ — odgovor stiže kao tekst (i audio ako je glas podešen).",
+            "Mikrofon na telefonu preko običnog http:// LAN-a browser blokira (traži HTTPS); za glas "
+            "koristi Remi robota ili računar (profil „Računar kao robot“).",
+        ),
+        notes=("Telefon kao „lice“ pokazuje stanje (idle/listening/thinking/speaking) i emocije; "
+               "upravljanje roditeljskim panelom je na /companion (token)."),
     ),
     RobotProfile(
         id="xiaozhi",

@@ -343,6 +343,8 @@ def test_companion_panel_from_lan_with_token(runtime):
     with TestClient(app, client=("192.168.1.50", 54321)) as lan:
         # stranica panela je dostupna sa LAN-a (token se unosi kroz QR/URL)
         assert lan.get("/companion").status_code == 200
+        # simulator robota u browseru je klijentska stranica (token traži tek /ws)
+        assert lan.get("/sim").status_code == 200
         # menadžment UI/API i dalje nije dostupan sa LAN-a
         assert lan.get("/setup").status_code == 403
         assert lan.get("/panel").status_code == 403
@@ -374,3 +376,17 @@ def test_companion_panel_from_lan_with_token(runtime):
         runtime.update_config({"server": {"token": new_token}})
         assert lan.get("/api/companion/state", headers=h).status_code == 401
         assert lan.get("/api/companion/state", headers={"Authorization": f"Bearer {new_token}"}).status_code == 200
+
+
+def test_sim_page_and_pairing_sim_url(client):
+    r = client.get("/sim")
+    assert r.status_code == 200
+    assert "sim.js" in r.text
+    assert "Simulator robota" in r.text
+    state = client.get("/api/setup/state").json()
+    pairing = state["pairing"]
+    assert "/sim?token=" in pairing["sim_url"]
+    assert pairing["token"] in pairing["sim_url"]
+    profiles = {p["id"]: p for p in state["robot_profiles"]}
+    assert profiles["pc-audio"]["supported"] is True
+    assert profiles["phone-pwa"]["supported"] is True

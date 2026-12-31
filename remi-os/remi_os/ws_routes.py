@@ -80,6 +80,14 @@ def register_ws_routes(app: FastAPI, engine, token_provider: Callable[[], str]) 
                     if reset:
                         history.clear()
                         pcm.clear()
+                        continue
+                    # Tekstualni unos (PWA /sim, telefon, test klijenti): {"ask":"..."}
+                    # ili {"cmd":"ask","text":"..."}; preskace STT i wake rec.
+                    ask = data.get("ask")
+                    if not isinstance(ask, str) and cmd == "ask":
+                        ask = data.get("text")
+                    if isinstance(ask, str) and ask.strip():
+                        await engine.handle_text(ws, ask, history)
                     continue
 
                 if "bytes" in msg and msg["bytes"] and authed:

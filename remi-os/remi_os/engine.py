@@ -437,19 +437,8 @@ class RemiEngine:
         return spoken, n_moves, emote
 
     # ------------------------------------------------------------------ obrada iskaza
-    async def process_utterance(self, ws, pcm_bytes: bytes, history: list, require_wake: bool) -> None:
-        await ws.send_json({"cmd": "state", "state": "thinking"})
-        text = await asyncio.to_thread(self.stt.transcribe, pcm_bytes)
-        print(f"[stt] {text!r} (require_wake={require_wake})")
-
-        if require_wake:
-            question = strip_wake(text)
-            if question is None:
-                print("[wake] nije prepoznat 'hej remi' - ignorišem")
-                await ws.send_json({"cmd": "state", "state": "idle"})
-                return
-            text = question
-
+    async def _answer(self, ws, text: str, history: list, greet_on_empty: bool) -> None:
+        """Zajednicki odgovor (LLM+TTS) za glasovni i tekstualni unos."""
         blocked = self.check_blocked()
         if blocked:
             spoke = BLOCK_TEXTS[blocked]
@@ -458,6 +447,9 @@ class RemiEngine:
             return
 
         if not text:
+            if not greet_on_empty:
+                await ws.send_json({"cmd": "state", "state": "idle"})
+                return
             spoke = WAKE_GREETING
             pcm_tts = await asyncio.to_thread(self.tts.cached, spoke, "wake_greeting")
             await self.send_say(ws, spoke, "happy", pcm_tts)
@@ -474,12 +466,48 @@ class RemiEngine:
 
         asyncio.create_task(asyncio.to_thread(self.memory_update, text, spoken))
 
+    async def process_utterance(self, ws, pcm_bytes: bytes, history: list, require_wake: bool) -> None:
+        await ws.send_json({"cmd": "state", "state": "thinking"})
+        text = await asyncio.to_thread(self.stt.transcribe, pcm_bytes)
+        print(f"[stt] {text!r} (require_wake={require_wake})")
+
+        if require_wake:
+            question = strip_wake(text)
+            if question is None:
+                print("[wake] nije prepoznat 'hej remi' - ignorišem")
+                await ws.send_json({"cmd": "state", "state": "idle"})
+                return
+            text = question
+
+        await self._answer(ws, text, history, greet_on_empty=True)
+
+    async def process_text(self, ws, text: str, history: list) -> None:
+        """Tekstualni unos (PWA /sim, telefon, test klijenti): bez STT-a i wake reci."""
+        await ws.send_json({"cmd": "state", "state": "thinking"})
+        text = (text or "").strip()
+        if not text:
+            await ws.send_json({"cmd": "state", "state": "idle"})
+            return
+        print(f"[text] {text!r}")
+        await self._answer(ws, text, history, greet_on_empty=False)
+
     async def handle_utterance(self, ws, pcm_bytes: bytes, history: list, require_wake: bool) -> None:
         """Ulaz iz ws_routes.py; na gresku vrati robot u idle (da ne ostane 'thinking')."""
         try:
             await self.process_utterance(ws, pcm_bytes, history, require_wake)
         except Exception as exc:  # noqa: BLE001
             print("[engine] greska:", repr(exc)[:200])
+            try:
+                await ws.send_json({"cmd": "state", "state": "idle"})
+            except Exception:  # noqa: BLE001
+                pass
+
+    async def handle_text(self, ws, text: str, history: list) -> None:
+        """Ulaz iz ws_routes.py za tekstualne poruke ({"ask": "..."} / {"cmd":"ask","text":...})."""
+        try:
+            await self.process_text(ws, text, history)
+        except Exception as exc:  # noqa: BLE001
+            print("[engine] greska (text):", repr(exc)[:200])
             try:
                 await ws.send_json({"cmd": "state", "state": "idle"})
             except Exception:  # noqa: BLE001

@@ -204,7 +204,8 @@ def _selftest_body(paths, failures: int, app_root, bundled_bin_dir, package_dir,
         pass
 
     static = package_dir() / "wizard" / "static"
-    needed = ("index.html", "app.js", "panel.js", "style.css", "panel.html", "manifest.webmanifest")
+    needed = ("index.html", "app.js", "panel.js", "style.css", "panel.html", "manifest.webmanifest",
+              "sim.html", "sim.js")
     missing = [f for f in needed if not (static / f).is_file()]
     if missing:
         print(f"[FAIL] UI fajlovi — nedostaju: {missing}")

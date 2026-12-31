@@ -51,6 +51,10 @@ pytest -q                                  # tests
   panel on a phone**: `/companion?token=...` (Safari/Chrome on the same Wi-Fi, add to home
   screen); its LAN API `/api/companion/*` is token-protected, while `/setup`, `/panel` and
   `/api/setup/*` stay loopback-only.
+- **No robot yet?** Open the built-in simulator `/sim` (wizard shows the link with the token):
+  the same WebSocket protocol as the ESP32 robot — type a message, or use push-to-talk with the
+  computer microphone and speaker; a phone on the same Wi-Fi can chat by text. Browser
+  microphone access requires `http://127.0.0.1`/localhost or HTTPS.
 
 ### Windows installer
 
@@ -133,6 +137,8 @@ In Remi OS wizard (step 5), choose a robot profile:
   shown in the wizard. Chat (`/v1/chat/completions`, streaming), model list (`/v1/models`) and
   the OpenAI Audio API (`/v1/audio/transcriptions`, `/v1/audio/speech` with `wav`/`pcm`/`mp3`)
   are available behind the same token, backed by the local faster-whisper and Piper.
+- **Computer / phone as the robot** — open the `/sim` simulator (wizard gives the link with the
+  token); it speaks the same `/ws` protocol, so the robot is not required to try Remi OS.
 - **Raspberry Pi as the brain** — run Remi OS directly on the Pi and let the robot connect over
   WebSocket `ws://<host>:8770/ws`.
 

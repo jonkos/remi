@@ -40,6 +40,7 @@ jobs:
         run: |
           node --check remi-os/remi_os/wizard/static/app.js
           node --check remi-os/remi_os/wizard/static/panel.js
+          node --check remi-os/remi_os/wizard/static/sim.js
           python -c "import json; json.load(open('remi-os/packaging/manifest.json')); json.load(open('site/flash/manifest.json')); print('json ok')"
           bash -n remi-os/installer/linux-rpi/install.sh
           bash -n remi-os/installer/linux/build.sh

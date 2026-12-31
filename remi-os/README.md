@@ -24,6 +24,9 @@ Arhitektura: [`../docs/REMiOS.md`](../docs/REMiOS.md) · platforme/hardver/iOS:
   `http://<IP-računara>:8770/v1` i token; uz chat/models radi i **OpenAI Audio API**:
   `POST /v1/audio/transcriptions` (Whisper-kompatibilno, lokalni faster-whisper) i
   `POST /v1/audio/speech` (TTS-kompatibilno, lokalni Piper; `wav`/`pcm`/`mp3`, default `wav`).
+- **Simulator robota** u browseru (`/sim`): računar ili telefon kao robot — isti `/ws` protokol
+  (tekstualni unos, push-to-talk mikrofon 16 kHz PCM, prikaz stanja/emocija, puštanje odgovora);
+  bez robota za isprobavanje i testiranje (profil „Računar kao robot“ / „Telefon kao lice“).
 - **Setup wizard** u browseru (`/setup`) i **roditeljski panel** (`/panel`): dnevni limit,
   tiho vreme, statistika, poslednji razgovori, uparivanje robota (QR + token).
 - **Roditeljski panel na telefonu (iOS/Android PWA):** wizard (korak 5) prikaže QR
@@ -98,7 +101,11 @@ Wizard prikaže tačna uputstva za izabrani profil (placeholdere `{api_base}`, `
    API key/token = server token, model bilo koji string. Ako firmware zove i audio API:
    `/v1/audio/transcriptions` (STT) i `/v1/audio/speech` (TTS) su na istom base URL-u i tokenu.
 5. Za ručno povezivanje: `ws://<IP>:8770/ws` + token.
-6. **mDNS**: server oglašava `_remi._tcp.local.` i host `remi.local` (zeroconf), pa robot/klijent
+6. **Simulator robota** (bez robota): otvori `http://127.0.0.1:8770/sim` na računaru ili
+   `http://<IP>:8770/sim?token=...` na telefonu (tekst). Isti WS protokol, pravila i roditeljski
+   limiti; mikrofon u browseru radi na localhostu ili preko HTTPS-a. QR/link je u wizard-u
+   (`pairing.sim_url`).
+7. **mDNS**: server oglašava `_remi._tcp.local.` i host `remi.local` (zeroconf), pa robot/klijent
    može da koristi `http://remi.local:8770/v1` umesto IP-a (gde OS to podržava).
    Isključivanje: `REMI_OS_MDNS=0`.
 
@@ -207,8 +214,9 @@ cd remi-os && python -m pytest -q
 Pokriveno: config validacija/upis, hardver preporuke, katalog, downloader (resume/SHA na
 lokalnom HTTP serveru), LLM manager (lazni OpenAI server), wizard/panel API, OpenAI proxy
 (uključujući streaming/SSE i `GET /v1/models`), OpenAI Audio API (`/v1/audio/transcriptions`
-i `/v1/audio/speech`, token/LAN guard, wav/pcm/mp3 sa realnim ffmpeg-om), `/ws` auth i wake
-tok, engine (wake/tagovi/memorija/upotreba/roditeljski režim), robot profili, mDNS, STT
+i `/v1/audio/speech`, token/LAN guard, wav/pcm/mp3 sa realnim ffmpeg-om), `/ws` auth, wake tok i
+tekstualni `ask`, engine (wake/tagovi/memorija/upotreba/roditeljski režim; `process_text`),
+simulator (`/sim`, `sim_url`, podržani profili), robot profili, mDNS, STT
 priprema, CPU fallback i PyAV dekodiranje (44.1 kHz stereo → 16 kHz mono), packaging helperi
 (zip/tar, symlink + exec bit, auto-arm64), `install.sh` guardovi (armv7/Python verzija),
 Linux build/install-service skripte, flasher/factory assets, CLI i realna Piper sinteza (ako
@@ -231,14 +239,16 @@ python scripts/browser_smoke.py --base-url http://127.0.0.1:8796
 # (browser se auto-detektuje; ili --browser /putanja/do/chrome  /  REMI_BROWSER=...)
 ```
 Skript podiže lažni OpenAI server, prolazi ceo wizard (remote backend → „Proveri vezu“,
-test mozga, saglasnost, profil robota, companion QR, završetak) i proverava
-`/companion?token=...` panel (token u localStorage, čist URL). CI ga pokreće na Linuxu i na
-Windowsu (instalirani server, Edge/Chrome).
+test mozga, saglasnost, profil robota, companion QR, završetak), proverava
+`/companion?token=...` panel (token u localStorage, čist URL) i simulator `/sim?token=...`
+(WS povezivanje + slanje poruke „Zdravo“ → odgovor lažnog LLM-a). CI ga pokreće na Linuxu
+i na Windowsu (instalirani server, Edge/Chrome) i nad frozen Linux paketom.
 
 ## Licencni filter (komplet bez NC/nezvaničnih komponenti)
 
-- **Sme**: Qwen (Apache-2.0), llama.cpp (MIT), faster-whisper (MIT), Piper (`piper-tts` MIT;
-  glas: proveriti MODEL_CARD/atribuciju), StyleTTS2 srpski (Apache-2.0; opciono), espeak-ng (GPL).
+- **Sme**: Qwen (Apache-2.0), llama.cpp (MIT), faster-whisper (MIT), Piper glas (proveriti
+  MODEL_CARD/atribuciju; `piper-tts` paket je GPL-3.0-or-later — opciona zavisnost, vidi
+  `../THIRD_PARTY.md`), StyleTTS2 srpski (Apache-2.0; opciono), espeak-ng (GPL).
 - **Ne sme u komercijalni paket**: edge-tts, gTTS (nezvanično), OmniVoice (CC-BY-NC),
   F5 srpski (neprodukciono).
 

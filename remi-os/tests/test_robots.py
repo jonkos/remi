@@ -56,3 +56,19 @@ def test_unknown_profile():
     assert get_robot_profile("nema-ovog") is None
     assert get_robot_profile("") is None
     assert robot_profile_ids() == [p.id for p in ROBOT_PROFILES]
+
+
+def test_simulator_profiles_supported_and_use_sim_url():
+    values = {
+        "sim_url": "http://192.168.1.10:8770/sim?token=tajni",
+        "host": "192.168.1.10", "port": 8770,
+    }
+    pc = get_robot_profile("pc-audio")
+    assert pc is not None and pc.supported
+    joined = "\n".join(render_steps(pc, values))
+    assert "http://192.168.1.10:8770/sim?token=tajni" in joined
+    assert "ws://192.168.1.10:8770/ws" in joined
+
+    phone = get_robot_profile("phone-pwa")
+    assert phone is not None and phone.supported
+    assert any("sim?token=tajni" in s for s in render_steps(phone, values))

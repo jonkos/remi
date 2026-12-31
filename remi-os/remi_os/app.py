@@ -168,6 +168,16 @@ def create_app(runtime) -> FastAPI:
             raise HTTPException(status_code=404, detail="Panel UI nije instaliran.")
         return FileResponse(str(f), media_type="text/html; charset=utf-8")
 
+    @app.get("/sim")
+    async def sim_page():
+        # Simulator robota u browseru (racunar/telefon kao robot): WS + tekst/mikrofon.
+        # Nije zasticeno loopback-om kao /setup i /panel jer je to klijentska stranica;
+        # pristup na /ws i dalje trazi server token (iz ?token= ili unosa u stranici).
+        f = STATIC_DIR / "sim.html"
+        if not f.exists():
+            raise HTTPException(status_code=404, detail="Simulator UI nije instaliran.")
+        return FileResponse(str(f), media_type="text/html; charset=utf-8")
+
     # ------------------------------------------------------------ health/stats
     @app.get("/health")
     async def health():

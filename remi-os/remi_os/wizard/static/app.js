@@ -516,6 +516,7 @@
       host: pairing.host || "",
       port: String(pairing.port || ""),
       model: modelObj ? modelObj.name : (modelId || "bilo koji"),
+      sim_url: pairing.sim_url || "",
     };
   }
 
@@ -571,6 +572,8 @@
     }
     if (cl) cl.href = p.companion_url || "#";
     if (cc) cc.hidden = !(p.companion_url || p.qr);
+    const sl = $("simLink");
+    if (sl) sl.href = p.sim_url || "/sim";
     renderRobotProfiles();
   }
 

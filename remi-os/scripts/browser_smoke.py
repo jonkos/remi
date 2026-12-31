@@ -56,8 +56,34 @@ class FakeLLM(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         length = int(self.headers.get("Content-Length") or 0)
-        self.rfile.read(length)
+        raw = self.rfile.read(length)
+        try:
+            payload = json.loads(raw or b"{}")
+        except Exception:  # noqa: BLE001
+            payload = {}
         if self.path.startswith("/v1/chat/completions"):
+            if isinstance(payload, dict) and payload.get("stream"):
+                chunks = [
+                    {"id": "chatcmpl-test", "object": "chat.completion.chunk", "created": 0,
+                     "model": "test-model",
+                     "choices": [{"index": 0, "delta": {"role": "assistant", "content": "Zdravo iz "},
+                                  "finish_reason": None}]},
+                    {"id": "chatcmpl-test", "object": "chat.completion.chunk", "created": 0,
+                     "model": "test-model",
+                     "choices": [{"index": 0, "delta": {"content": "browser testa!"},
+                                  "finish_reason": None}]},
+                    {"id": "chatcmpl-test", "object": "chat.completion.chunk", "created": 0,
+                     "model": "test-model",
+                     "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}]},
+                ]
+                sse = "".join(f"data: {json.dumps(c)}\n\n" for c in chunks) + "data: [DONE]\n\n"
+                body = sse.encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             body = json.dumps({
                 "choices": [{"message": {"role": "assistant", "content": "Zdravo iz browser testa!"}}]
             }).encode()
@@ -243,7 +269,25 @@ async def run(base_url: str, browser_path: str, fake_port: int) -> None:
                 raise RuntimeError("Token je ostao u URL-u companion stranice.")
             if not await ev("localStorage.getItem('remi_token') === " + json.dumps(token)):
                 raise RuntimeError("Token nije sačuvan u localStorage.")
-            print("browser smoke: wizard + companion OK")
+
+            # 7) Simulator (/sim): WS + tekstualni unos (racunar/telefon kao robot)
+            try:
+                req = urllib.request.Request(
+                    base_url + "/api/setup/config",
+                    data=json.dumps({"tts": {"engine": "none"}}).encode(),
+                    headers={"Content-Type": "application/json"}, method="POST",
+                )
+                urllib.request.urlopen(req, timeout=10).read()
+            except Exception:  # noqa: BLE001
+                pass
+            await nav(base_url + "/sim?token=" + token)
+            await wait("document.getElementById('simStatus').textContent.indexOf('Povezan') >= 0", 30)
+            if await ev("location.search.indexOf('token') >= 0"):
+                raise RuntimeError("Token je ostao u URL-u /sim stranice.")
+            await ev("document.getElementById('simText').value = 'Zdravo'; "
+                     "document.getElementById('simSend').click(); true")
+            await wait("document.getElementById('simLog').innerText.indexOf('Zdravo iz browser testa') >= 0", 60)
+            print("browser smoke: wizard + companion + simulator OK")
     finally:
         try:
             proc.terminate()

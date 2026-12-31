@@ -149,3 +149,69 @@ def test_piper_real_synthesis(tmp_path):
     assert pcm_cached
     assert eng.tts.cached("Zdravo! Ja sam Remi.") == pcm_cached
     assert eng.tts.info()["cache"] >= 1
+
+
+@pytest.mark.asyncio
+async def test_process_text_answers_without_stt(tmp_path, monkeypatch):
+    cfg, _paths, eng = make_engine(tmp_path)
+    sent: list[dict] = []
+
+    class WS:
+        async def send_json(self, data):
+            sent.append(data)
+
+    async def fake_stream(ws, text, history):
+        history.append({"role": "user", "content": text})
+        history.append({"role": "assistant", "content": "Zdravo!"})
+        await ws.send_json({"cmd": "say", "text": "Zdravo!", "emote": "neutral", "speaking_ms": 900})
+        return "Zdravo!", 0, None
+
+    async def fake_ack(ws):
+        sent.append({"cmd": "ack"})
+
+    async def fail_stt(*a, **k):
+        raise AssertionError("STT ne treba da se poziva za tekst")
+
+    monkeypatch.setattr(eng, "run_streaming_answer", fake_stream)
+    monkeypatch.setattr(eng, "send_ack", fake_ack)
+    monkeypatch.setattr(eng, "memory_update", lambda q, a: None)
+    monkeypatch.setattr(eng.stt, "transcribe", fail_stt)
+    history: list[dict] = []
+    await eng.process_text(WS(), "  Zdravo  ", history)
+    assert sent[0] == {"cmd": "state", "state": "thinking"}
+    assert {"cmd": "ack"} in sent
+    assert any(m.get("cmd") == "say" and m.get("text") == "Zdravo!" for m in sent)
+    assert history[-1] == {"role": "assistant", "content": "Zdravo!"}
+    assert eng.usage_today()["turns"] == 1 and eng.usage_today()["wakes"] == 1
+
+    # prazan tekst -> samo idle, bez LLM-a
+    sent.clear()
+
+    async def fail_stream(*a, **k):
+        raise AssertionError("LLM ne treba da se zove za prazan tekst")
+
+    monkeypatch.setattr(eng, "run_streaming_answer", fail_stream)
+    await eng.process_text(WS(), "   ", history)
+    assert sent == [{"cmd": "state", "state": "thinking"}, {"cmd": "state", "state": "idle"}]
+
+
+@pytest.mark.asyncio
+async def test_process_text_respects_parental_block(tmp_path, monkeypatch):
+    cfg, _paths, eng = make_engine(tmp_path)
+    cfg.parental.daily_limit_min = 1
+    eng.add_usage(seconds=120.0)
+    sent: list[dict] = []
+
+    class WS:
+        async def send_json(self, data):
+            sent.append(data)
+
+    async def fake_send_say(ws, spoken, emote, pcm):
+        sent.append({"cmd": "say", "text": spoken, "emote": emote, "speaking_ms": 100})
+
+    monkeypatch.setattr(eng, "send_say", fake_send_say)
+    monkeypatch.setattr(eng.tts, "cached", lambda text, key=None: b"")
+    history: list[dict] = []
+    await eng.process_text(WS(), "Zdravo", history)
+    assert any(m.get("cmd") == "say" and m.get("emote") == "sleepy" for m in sent)
+    assert history == []

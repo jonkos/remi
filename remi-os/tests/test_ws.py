@@ -114,3 +114,32 @@ def test_ws_ignores_messages_before_auth(runtime):
             ws.send_bytes(b"\x05\x00" * 10)
             time.sleep(0.1)
             assert calls == []
+
+
+def test_ws_text_ask(runtime):
+    """Simulator/PWA: {"ask":"..."} i {"cmd":"ask","text":"..."} idu na handle_text (bez STT/wake)."""
+    calls: list[str] = []
+
+    async def fake_text(ws, text, history):
+        calls.append(text)
+        await ws.send_json({"cmd": "say", "text": "cujem: " + text, "emote": "happy", "speaking_ms": 500})
+
+    runtime.engine.handle_text = fake_text
+    app = create_app(runtime)
+    token = runtime.config.server.token
+    with TestClient(app) as client:
+        with client.websocket_connect("/ws") as ws:
+            ws.send_json({"hello": "remi", "token": token})
+            assert _wait(lambda: len(runtime.connected_robots()) == 1)
+            ws.send_json({"ask": "Zdravo"})
+            r = ws.receive_json()
+            assert r["cmd"] == "say" and r["text"] == "cujem: Zdravo"
+            ws.send_json({"cmd": "ask", "text": "Kako si?"})
+            r = ws.receive_json()
+            assert r["cmd"] == "say" and r["text"] == "cujem: Kako si?"
+            assert _wait(lambda: calls == ["Zdravo", "Kako si?"])
+            # prazan ask se ignorise
+            ws.send_json({"ask": "   "})
+            ws.send_json({"ping": True})
+            time.sleep(0.15)
+            assert calls == ["Zdravo", "Kako si?"]

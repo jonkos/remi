@@ -17,7 +17,9 @@ Sve implementacije moraju da poštuju ovo; robot profili i model katalog su poda
   - `ws://<LAN-IP>:8770/ws` + token + `http://<LAN-IP>:8770/v1` (wizard prikazuje);
   - `remi://pair?host=<ip>&port=<port>&token=<token>` (mašinski);
   - `http://192.168.4.1/?host=<ip>&port=<port>&token=<token>` — link za telefon na robotovoj
-    `Remi-Setup` mreži; otvara robot portal sa prefilovanim poljima (host/port/token).
+    `Remi-Setup` mreži; otvara robot portal sa prefilovanim poljima (host/port/token);
+  - `http://<LAN-IP>:8770/sim?token=<token>` — simulator robota u browseru (računar/telefon kao
+    robot; vidi sekciju 2.1); `pairing.sim_url` u `/api/setup/state` i wizard-u.
 
 ## 2. WebSocket `/ws` (Remi protokol)
 
@@ -31,6 +33,7 @@ Sve implementacije moraju da poštuju ovo; robot profili i model katalog su poda
 | `{"cmd":"wake_end"}` ili `{"wake_end":true}` | kraj segmenta → STT + wake provera + odgovor |
 | `{"cmd":"wake_cancel"}` ili `{"wake_cancel":true}` | prekratak segment; briše bafer |
 | `{"end":true}` | push-to-talk (BOOT dugme): bez wake reči |
+| `{"ask":"<tekst>"}` ili `{"cmd":"ask","text":"<tekst>"}` | tekstualni unos (simulator/PWA): preskače STT i wake reč, isti LLM/TTS/pravila |
 | `{"reset":true}` | briše istoriju razgovora i bafer |
 | `{"ping":true}` | ignorisano (keep-alive) |
 
@@ -48,6 +51,20 @@ Sve implementacije moraju da poštuju ovo; robot profili i model katalog su poda
 
 - Wake: host transkribuje, traži `remi|rimi|remy|reni|remmi` (varijante Whisper-a); samo poziv
   → pozdrav „Hej! Tu sam!"; bez wake → ignoriše i vraća `state idle`.
+- Tekstualni unos (`ask`): isti odgovor kao glas (LLM streaming → `say`/`audio_start`/PCM/
+  `audio_end`), poštuje roditeljski limit/tiho vreme, upisuje usage/memoriju i istoriju;
+  prazan `ask` se ignoriše.
+
+### 2.1 Simulator robota (`/sim`) — računar/telefon kao robot
+
+- Stranica `GET /sim` (LAN ili loopback; token se šalje na `/ws`, čita iz `?token=` i pamti u
+  browseru) je klijent istog `/ws` protokola: prikazuje stanje/emocije, tekstualni unos
+  (`{"ask":"..."}`) i push-to-talk mikrofon (16 kHz PCM chunkovi + `{"end":true}`).
+- Audio odgovor se pušta iz PCM chunkova (`audio_start`…`audio_end`, s16le 16 kHz mono).
+- Mikrofon u browseru je dozvoljen na `http://127.0.0.1`/`localhost` ili preko HTTPS-a; preko
+  običnog LAN `http://` browser blokira `getUserMedia`, pa telefon preko LAN-a koristi tekst.
+- Simulator je i referentni klijent za testiranje: `scripts/browser_smoke.py` prolazi kroz
+  povezivanje i slanje poruke `Zdravo` (očekuje odgovor lažnog LLM-a).
 - LLM tagovi `<emote:...>` i `<move:dir:ms>` se uklanjaju pre TTS-a; `say.text` je čist tekst.
 - Roditeljski režim (limit/tiho vreme) vraća `say` sa `emote:"sleepy"` i bez LLM-a.
 - Memorija o detetu se ažurira u pozadini posle odgovora; log je lokalni JSONL.

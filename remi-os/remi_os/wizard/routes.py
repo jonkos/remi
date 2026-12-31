@@ -79,6 +79,8 @@ def _pairing(runtime) -> dict[str, Any]:
         "portal_url": f"http://192.168.4.1/?host={ip}&port={port}&token={token}",
         # Roditeljski panel na telefonu (LAN, token): QR u wizard-u vodi ovde.
         "companion_url": f"http://{ip}:{port}/companion?token={token}",
+        # Simulator robota u browseru (racunar/telefon kao robot), token u URL-u.
+        "sim_url": f"http://{ip}:{port}/sim?token={token}",
     }
 
 
