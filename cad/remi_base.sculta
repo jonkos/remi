@@ -1,0 +1,67 @@
+# Remi - baza (sasija) v1
+# Koordinate: X napred, Y levo, Z gore. Tlo z=0. Osovina tockova z=32.5 (tockovi Ø65).
+# Stampati OKRENUTO (gornja ploca/_deck na tlo) - bez supporta.
+
+units("mm")
+
+# ---- parametri -------------------------------------------------
+AXLE_Z   = 32.5
+DECK_Z0  = 44.0
+DECK_T   = 4.0
+WALL_T   = 5.0
+WALL_Z0  = 21.0
+MOT_Y    = 42.5          # centar bocne stene
+MOT_HOLE_X = -20.75      # M3 rupe u odnosu na osovinu
+MOT_HOLE_Z1 = 23.7
+MOT_HOLE_Z2 = 41.3
+
+# ---- _deck (gornja ploca) ---------------------------------------
+_deck = box(150, 90, DECK_T, z0=DECK_Z0)
+
+# ---- bocne stene (nosaci motora) -------------------------------
+_sk_l = box(136, WALL_T, 23, z0=WALL_Z0, at=(2,  MOT_Y, 0))
+_sk_r = box(136, WALL_T, 23, z0=WALL_Z0, at=(2, -MOT_Y, 0))
+
+# ---- nosac HC-SR04 (pod prednjim delom _deck-a) -----------------
+_guide_l = box(12, 1.8, 22.6, z0=21.4, at=(66,  23.7, 0))
+_guide_r = box(12, 1.8, 22.6, z0=21.4, at=(66, -23.7, 0))
+_back_w  = box(1.0, 49.2, 22.6, z0=21.4, at=(60.9, 0, 0))
+_shelf   = box(11.6, 49.2, 2.0, z0=21.4, at=(66.0, 0, 0))
+
+# ---- sastavi telo ----------------------------------------------
+_body = _deck
+  | add(_sk_l) | add(_sk_r)
+  | add(_guide_l) | add(_guide_r) | add(_back_w) | add(_shelf)
+
+# ---- rupe za motore (obe stene) --------------------------------
+_body = _body
+  | cut(cyl(3.6, 8, axis=y), at=[(0, MOT_Y, AXLE_Z), (0, -MOT_Y, AXLE_Z)])
+  | cut(cyl(1.7, 8, axis=y), at=[
+        (MOT_HOLE_X,  MOT_Y, MOT_HOLE_Z1), (MOT_HOLE_X,  MOT_Y, MOT_HOLE_Z2),
+        (MOT_HOLE_X, -MOT_Y, MOT_HOLE_Z1), (MOT_HOLE_X, -MOT_Y, MOT_HOLE_Z2)])
+  | cut(cyl(3.1, 3.4, axis=y), at=[
+        (MOT_HOLE_X,  43.35, MOT_HOLE_Z1), (MOT_HOLE_X,  43.35, MOT_HOLE_Z2),
+        (MOT_HOLE_X, -43.35, MOT_HOLE_Z1), (MOT_HOLE_X, -43.35, MOT_HOLE_Z2)])
+
+# ---- rupe u _deck-u ---------------------------------------------
+# caster: 3 x M3 na R=13 oko (-58, 0)
+CASTER_X = -58
+CASTER_R = 13
+_body = _body | cut(cyl(1.7, 6, z0=43), at=[
+  (CASTER_X, CASTER_R, 0),
+  (CASTER_X - CASTER_R * 0.8660254, -CASTER_R * 0.5, 0),
+  (CASTER_X + CASTER_R * 0.8660254, -CASTER_R * 0.5, 0)])
+
+# baterija: 4 proreza za vezice (X=12.5 i X=58.5, Y=+-20)
+_body = _body | cut(box(3.6, 10, 5.5, z0=43.5), at=[
+  (12.5, 20, 0), (12.5, -20, 0), (58.5, 20, 0), (58.5, -20, 0)])
+
+# neck: 4 pilota M3 (sraf ide odozgo kroz prirubnicu u _deck)
+_body = _body | cut(cyl(1.35, 6, z0=43), at=[
+  (22, 11.5, 0), (22, -11.5, 0), (52, 11.5, 0), (52, -11.5, 0)])
+
+# ---- zarez za pinove HC-SR04 u zadnjem zidu ---------------------
+_body = _body | cut(box(1.6, 20, 6, at=(60.9, 0, 41.7)))
+
+# ---- izvoz ------------------------------------------------------
+base = _body

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remi OS — Roditeljski panel</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Remi <span class="accent">OS</span> — roditeljski panel</h1>
+    <p class="sub">Pregled upotrebe i podešavanja za roditelje. Svi podaci ostaju na ovom računaru.</p>
+  </header>
+
+  <div id="blockedBanner" class="banner" role="status" aria-live="polite" hidden></div>
+  <div id="msg" class="msg" role="status" aria-live="polite"></div>
+
+  <section class="card">
+    <h2>Danas</h2>
+    <table class="kv">
+      <tr><td>Razgovor (vreme)</td><td id="usedText">—</td></tr>
+      <tr><td>Pitanja / odgovori</td><td id="turnsText">—</td></tr>
+      <tr><td>Buđenja robota</td><td id="wakesText">—</td></tr>
+      <tr><td>Preostalo za danas</td><td id="remainingText">—</td></tr>
+    </table>
+    <div class="dl-track"><div id="limitFill"></div></div>
+    <p id="limitText" class="muted"></p>
+  </section>
+
+  <section class="card">
+    <h2>Roditeljska podešavanja</h2>
+    <div class="fields-row">
+      <div>
+        <label for="dailyLimit">Dnevni limit (minuta, 0 = bez limita)</label>
+        <input id="dailyLimit" type="number" min="0" max="1440" step="5" inputmode="numeric">
+      </div>
+      <div>
+        <label for="bedtimeStart">Tiho vreme — od</label>
+        <input id="bedtimeStart" type="time">
+      </div>
+      <div>
+        <label for="bedtimeEnd">Tiho vreme — do</label>
+        <input id="bedtimeEnd" type="time">
+      </div>
+    </div>
+    <div class="row">
+      <button type="button" id="btnSave" class="btn primary">Sačuvaj</button>
+      <span id="saveStatus" class="muted" aria-live="polite"></span>
+    </div>
+    <p class="muted small">Tiho vreme: robot ne odgovara u tom periodu (npr. 21:00–07:00). Ako su polja prazna, tiho vremena nema.</p>
+  </section>
+
+  <section class="card">
+    <h2>Poslednji razgovori</h2>
+    <p class="muted small">Ovi podaci ostaju samo na ovom računaru. Prikazana su poslednja pitanja i odgovori iz današnjeg dana.</p>
+    <div id="recentList" class="scroll-box" aria-live="polite"></div>
+  </section>
+
+  <section class="card">
+    <h2>Robot</h2>
+    <p id="robotsStatus" class="muted small" aria-live="polite"></p>
+    <div class="row">
+      <span class="muted">WebSocket adresa:</span>
+      <code id="wsUrl"></code>
+      <button type="button" class="btn small secondary" data-copy="wsUrl">Kopiraj</button>
+    </div>
+    <div class="row">
+      <span class="muted">Token:</span>
+      <code id="pairToken"></code>
+      <button type="button" class="btn small secondary" id="btnShowToken">Prikaži</button>
+      <button type="button" class="btn small secondary" data-copy="pairToken">Kopiraj</button>
+    </div>
+    <img id="qrImg" class="qr-img" alt="QR kod za uparivanje robota">
+    <p class="muted small">Telefon na mreži <b>Remi-Setup</b> skenira QR i otvara robot portal sa već popunjenim podacima
+    (host, port, token). Zatim u portalu izaberi Wi-Fi mrežu i sačuvaj.</p>
+    <button type="button" id="btnRotateToken" class="btn small danger">Novi token</button>
+  </section>
+
+  <nav class="nav">
+    <button type="button" id="btnRefresh" class="btn secondary">Osveži</button>
+    <a href="/setup" class="btn primary">Podešavanja (setup)</a>
+  </nav>
+
+  <footer class="foot">
+    <p class="muted">Remi OS — lokalni mozak za robotskog druga.</p>
+  </footer>
+</div>
+<script src="/static/panel.js"></script>
+</body>
+</html>

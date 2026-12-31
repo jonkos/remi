@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remi — robotski drug za Vaše dete (open source)</title>
+<style>
+  :root { --bg:#10131a; --card:#181d28; --fg:#eef1f7; --mut:#9aa4b8; --acc:#ffd54a; --acc2:#4dd0e1; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--fg); line-height:1.55; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 0 20px; }
+  header { padding: 56px 0 28px; text-align:center; }
+  h1 { font-size: clamp(28px, 5vw, 44px); margin: 0 0 10px; }
+  h1 span { color: var(--acc); }
+  .sub { color: var(--mut); font-size: 18px; max-width: 640px; margin: 0 auto; }
+  .pill { display:inline-block; background:#233; color:var(--acc2); border-radius: 999px; padding: 4px 12px; font-size: 13px; margin: 8px 4px; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 34px 0; }
+  .card { background: var(--card); border-radius: 16px; padding: 20px; border: 1px solid #232a38; }
+  .card h3 { margin: 0 0 8px; font-size: 18px; }
+  .card p { margin: 0; color: var(--mut); font-size: 15px; }
+  .card b { color: var(--fg); }
+  form { background: var(--card); border-radius: 16px; padding: 22px; border: 1px solid #232a38; margin: 26px 0; }
+  label { display:block; font-size: 14px; color: var(--mut); margin: 10px 0 4px; }
+  input, select { width:100%; font-size:16px; padding: 11px 12px; border-radius: 10px; border:1px solid #2c3445; background:#0f131b; color:var(--fg); }
+  button { margin-top: 16px; width:100%; font-size:16px; padding: 12px; border-radius: 10px; border:0; background: var(--acc); color:#111; font-weight:700; cursor:pointer; }
+  button:disabled { opacity:.5; }
+  .ok { color:#9be15d; font-weight:600; }
+  .err { color:#ff6b6b; font-weight:600; }
+  footer { color: var(--mut); font-size: 13px; text-align:center; padding: 30px 0 50px; }
+  code { background:#0f131b; padding: 1px 6px; border-radius: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Remi — <span>robotski drug</span> za Vaše dete</h1>
+    <p class="sub">Mali robot koji odgovara na pitanja, priča bajke, pita kvizove i uči ćirilicu —
+    <b>potpuno lokalno i privatno</b>. Bez pretplate na tuđe modele i bez vaših podataka u oblaku.</p>
+    <div>
+      <span class="pill">open source</span>
+      <span class="pill">BYO hardver</span>
+      <span class="pill">BYO model (Ollama, LM Studio…)</span>
+      <span class="pill">srpski glas</span>
+      <span class="pill">roditeljski režim</span>
+      <span class="pill">Windows · Linux/RPi</span>
+    </div>
+    <p style="margin:16px 0 0">
+      <a href="flash/" style="color:var(--acc);font-weight:700">Novi ESP32? Flešuj Remi firmware jednim klikom →</a>
+    </p>
+  </header>
+
+  <div class="grid">
+    <div class="card"><h3>🧠 Lokalno i privatno</h3><p>Mozak radi na <b>Vašem računaru</b>. Glas deteta ne ide u oblak osim ako Vi to poželite. Ako nestane interneta — robot i dalje radi.</p></div>
+    <div class="card"><h3>🧩 Sklopite od onoga što imate</h3><p>Mikrofon, zvučnik, ekran i jeftin ESP32 (ili Raspberry Pi koji već imate). Sve što treba je <b>~50–80 €</b> i štampač — ili <b>telefon kao lice robota</b> za prvu probu.</p></div>
+    <div class="card"><h3>👨‍👩‍👧 Za decu i roditelje</h3><p>Roditeljski režim sa dnevnim limitom i „tiho vreme", bezbedne teme, bajke sa imenom deteta i kvizovi za školu i engleski.</p></div>
+    <div class="card"><h3>🔓 Open source</h3><p>Firmware, 3D modeli i osnovni server su besplatni. Pro verzija dodaje profile dece, roditeljski panel, pakete sadržaja i podršku.</p></div>
+  </div>
+
+  <form id="wl">
+    <h3 style="margin:0 0 4px">Prijavite se za beta pristup</h3>
+    <p style="color:var(--mut);font-size:14px;margin:0">Upišite se da dobijete obaveštenje kad krene pilot (ograničen broj porodica).</p>
+    <label for="email">E-mail (roditelj)</label>
+    <input id="email" name="email" type="email" required placeholder="ime@primer.rs">
+    <label for="who">Koristite Remija kao:</label>
+    <select id="who" name="who">
+      <option value="roditelj">Roditelj (porodični robot)</option>
+      <option value="vaspitac">Vaspitač / nastavnik (škola, vrtić)</option>
+      <option value="entuzijasta">Entuzijasta / developer</option>
+    </select>
+    <label for="hw">Hardver koji imate za prvu probu:</label>
+    <select id="hw" name="hw">
+      <option value="telefon">Samo telefon (kao lice robota)</option>
+      <option value="pc">PC/laptop + ESP32</option>
+      <option value="rpi">Raspberry Pi</option>
+      <option value="nemam">Još nemam ništa</option>
+    </select>
+    <button id="btn" type="submit">Prijavi me</button>
+    <div id="msg" style="margin-top:12px"></div>
+  </form>
+
+  <footer>
+    <p>Remi OS v0.1 — lokalni mozak za dečjeg robota. Podaci i lista čekanja ostaju na Vašem računaru.</p>
+  </footer>
+</div>
+<script>
+const API = (window.REMI_API || "http://127.0.0.1:8770");
+document.getElementById("wl").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById("msg"); const btn = document.getElementById("btn");
+  const data = { email: document.getElementById("email").value.trim(), who: document.getElementById("who").value, hw: document.getElementById("hw").value };
+  btn.disabled = true; msg.className = ""; msg.textContent = "Šaljem…";
+  try {
+    const r = await fetch(API + "/waitlist", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(data) });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    msg.className = "ok"; msg.textContent = "Hvala! Prijava je zabeležena. Javićemo se na " + data.email + ".";
+    e.target.reset();
+  } catch (err) {
+    msg.className = "err"; msg.textContent = "Prijava nije poslata (server nije dostupan). Pošaljite e-mail na lista@remi.local ili pokrenite Remi server.";
+  } finally { btn.disabled = false; }
+});
+</script>
+</body>
+</html>

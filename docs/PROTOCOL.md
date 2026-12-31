@@ -1,0 +1,84 @@
+# Remi Protocol v1 — izvor istine za hostove i robote
+
+Ovo je ugovor između **Remi OS hosta** (Python sada; Swift/Kotlin/šta god kasnije) i **robota**.
+Sve implementacije moraju da poštuju ovo; robot profili i model katalog su podaci, ne kod.
+
+## 1. Mreža i uparivanje
+
+- Host sluša HTTP+WS na `0.0.0.0:8770` (config `server.port`).
+- Upravljanje (`/setup`, `/panel`, `/api/*`) je **samo loopback**; sa LAN-a 403.
+- `/health` je javno i bezbedno (naziv, verzija, setup_complete, backend, model, tts).
+- `/stats` traži `?token=<server token>`.
+- Robot se autentikuje **tokenom** (`server.token`, random 32 znaka) — prvom porukom na `/ws`.
+- **mDNS/discovery:** host oglašava servis `_remi._tcp.local.` (server `remi.local.`, port 8770)
+  sa TXT: `path=/ws`, `api=/v1`, `version=<verzija>`. Robot može da koristi `remi.local` umesto IP-a
+  (Windows 10+ ga razume; ESP32 firmware za sada dobija IP kroz QR/portal).
+- **QR/portal payload:**
+  - `ws://<LAN-IP>:8770/ws` + token + `http://<LAN-IP>:8770/v1` (wizard prikazuje);
+  - `remi://pair?host=<ip>&port=<port>&token=<token>` (mašinski);
+  - `http://192.168.4.1/?host=<ip>&port=<port>&token=<token>` — link za telefon na robotovoj
+    `Remi-Setup` mreži; otvara robot portal sa prefilovanim poljima (host/port/token).
+
+## 2. WebSocket `/ws` (Remi protokol)
+
+### Robot → host
+
+| Poruka | Značenje |
+|---|---|
+| `{"hello":"remi","token":"<token>"}` | obavezna prva poruka; pogrešan token → close `4401` |
+| `{"cmd":"wake_start"}` ili `{"wake_start":true}` | početak VAD segmenta (briše bafer) |
+| binarni frame | PCM s16le, 16 kHz, mono (akumulira se do 20 s) |
+| `{"cmd":"wake_end"}` ili `{"wake_end":true}` | kraj segmenta → STT + wake provera + odgovor |
+| `{"cmd":"wake_cancel"}` ili `{"wake_cancel":true}` | prekratak segment; briše bafer |
+| `{"end":true}` | push-to-talk (BOOT dugme): bez wake reči |
+| `{"reset":true}` | briše istoriju razgovora i bafer |
+| `{"ping":true}` | ignorisano (keep-alive) |
+
+### Host → robot
+
+| Poruka | Značenje |
+|---|---|
+| `{"cmd":"state","state":"idle\|listening\|thinking\|speaking"}` | stanje lica |
+| `{"cmd":"say","text":"...","emote":"neutral","speaking_ms":2400}` | lice/govor; `emote` ∈ neutral, happy, sad, surprised, thinking, sleepy, curious, love |
+| `{"cmd":"emote","emote":"happy"}` | promena emocije u toku govora |
+| `{"cmd":"audio_start","fmt":"s16le","rate":16000,"channels":1,"bytes":N}` | početak PCM toka |
+| binarni frame (≤1024 B, 32 ms) | PCM chunkovi, server tempo-drži ~realno vreme (lead 0.7 s) |
+| `{"cmd":"audio_end"}` | kraj zvuka |
+| `{"cmd":"move","dir":"forward\|backward\|left\|right","ms":800}` | pokret (opciono; robot sam čuva prepreke) |
+
+- Wake: host transkribuje, traži `remi|rimi|remy|reni|remmi` (varijante Whisper-a); samo poziv
+  → pozdrav „Hej! Tu sam!"; bez wake → ignoriše i vraća `state idle`.
+- LLM tagovi `<emote:...>` i `<move:dir:ms>` se uklanjaju pre TTS-a; `say.text` je čist tekst.
+- Roditeljski režim (limit/tiho vreme) vraća `say` sa `emote:"sleepy"` i bez LLM-a.
+- Memorija o detetu se ažurira u pozadini posle odgovora; log je lokalni JSONL.
+
+## 3. HTTP OpenAI-kompatibilni `/v1/*` (za gotove robote)
+
+- `GET /v1/models` i `POST /v1/chat/completions` (stream i non-stream) se prosleđuju izabranom
+  LLM backendu (llama-server/Ollama/LM Studio/remote).
+- Auth: `Authorization: Bearer <server token>` **ili** `?token=<token>`; bez tokena 401.
+- Ka LLM backendu se šalje njegov `api_key` (ne token robota).
+- Model u zahtevu može biti bilo koji string (proxy koristi izabrani backend); `model` u
+  odgovoru je onaj koji backend vrati.
+- Persona, roditeljska pravila i memorija se **ne** primenjuju na `/v1` (to je sirov model za
+  robote koji imaju svoj prompt) — dokumentovati roditelju.
+
+## 4. Lokalni management API (loopback)
+
+- `POST /api/setup/config` — izmene config-a (llm/tts/parental/robot/consent); `setup_complete`
+  se ne prima ovde.
+- `GET /api/setup/state` — hardver, modeli, preporuke, llm status, tts, pairing, download,
+  povezani roboti, robot profili.
+- `POST /api/setup/download-model`, `GET /api/setup/download`, `POST /api/setup/download-cancel`.
+- `POST /api/setup/start-llm` (pokreće/proverava backend; do ~150 s), `POST /api/setup/test-llm`,
+  `POST /api/setup/test-tts` + `GET /api/setup/audio/<id>.wav`.
+- `POST /api/setup/token/rotate` (stari token prestaje da važi za nove konekcije),
+  `POST /api/setup/complete`, `GET /api/setup/qr.svg?data=...`.
+- `GET /api/parental/state`, `POST /api/parental/settings`.
+
+## 5. Kompatibilnost
+
+- Firmware v4 (ESP32-S3 1.85C-BOX) ↔ Remi OS protocol v1: potvrđeno (testovi `test_ws.py`).
+- Legacy `server/remi_server.py`: prihvata i `{"cmd":...}` i stari `{"wake_*":true}` oblik.
+- Novi host (Swift/Kotlin) je usklađen ako poštuje sekcije 1–4 i prolazi iste test-vektore
+  (poruke gore + `hello`/4401 + PCM tok).

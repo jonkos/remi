@@ -1,0 +1,19 @@
+# Remi - vrat / sedlo za glavu v1
+# Montira se na deck (srafovi M3x10 odozgo kroz prirubnicu u pilote u deck-u).
+# Stampati uspravno (prirubnica na tlo), bez supporta.
+
+units("mm")
+
+# prirubnica 40x32x4 na deck-u (z 48..52) + stub 14x28 (z 51..73)
+_neck = box(40, 32, 4, z0=48, at=(37, 0, 0))
+  | add(box(14, 28, 22, z0=51, at=(37, 0, 0)))
+  # sedlo: cilindar R33.3 kao glava (R33) -> zazor 0.3
+  | cut(cyl(33.3, 20, axis=x), at=(37, 0, 98))
+  # kanal za rebro glave (sirina 8.6, dubina do z=61.8)
+  | cut(box(14.4, 8.6, 4.4, at=(37, 0, 64.0)))
+  # poprecni sraf M3 kroz vrat i rebro glave
+  | cut(cyl(1.7, 30, axis=y), at=(37, 0, 63.5))
+  # 4 x M3 clearance kroz prirubnicu
+  | cut(cyl(1.7, 6, z0=47), at=[(22, 11.5, 0), (22, -11.5, 0), (52, 11.5, 0), (52, -11.5, 0)])
+
+neck = _neck

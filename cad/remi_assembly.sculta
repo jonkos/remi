@@ -1,0 +1,33 @@
+# Remi - sklop (provera zazora + render)
+# Delovi se ucitavaju iz out/ (izvezeni iz pojedinacnih .sculta).
+# _ref_* su referentni modeli kupljenih delova (ne stampaju se).
+
+units("mm")
+
+base   = load("out/remi_base.stl")
+neck   = load("out/remi_neck.stl")
+head   = load("out/remi_head.stl")
+caster = load("out/remi_caster.stl") | move(-58, 0, 0)
+
+# --- referentni kupljeni delovi ---------------------------------
+# kuglica Ø15 u casteru
+_ref_ball = sphere(7.5, segs=48) | move(-58, 0, 7.5)
+
+# glava BOX: Ø58 x 51.1, lice naslonjeno na lip (x=63.4)
+_ref_box = cyl(29, 51.1, axis=x) | move(37.85, 0, 98)
+
+# TT motori (STL: x -18.5..51.5, osovina na x=-7.25 z=11.25, duz y)
+_ref_motor_l = load("ref/motor-tt.stl") | rot(0, 0, 180) | move(-7.25, 30.6, 21.25)
+_ref_motor_r = load("ref/motor-tt.stl") | rot(0, 0, 180) | mirror(y) | move(-7.25, -30.6, 21.25)
+
+# tockovi Ø65 x 26 sa rupom Ø6 (osovina Ø5.5 prolazi kroz nju)
+_ref_wheel_l = cyl(32.5, 26, axis=y) | cut(cyl(3.0, 28, axis=y)) | move(0, 58.5, 32.5)
+_ref_wheel_r = cyl(32.5, 26, axis=y) | cut(cyl(3.0, 28, axis=y)) | move(0, -58.5, 32.5)
+
+# --- provere zazora ---------------------------------------------
+_g1 = clearance(head, neck)
+_g2 = clearance(_ref_ball, caster)
+_g3 = clearance(head, _ref_box)
+_g4 = clearance(_ref_motor_l, base)
+_g5 = clearance(_ref_wheel_l, base)
+_g6 = clearance(_ref_wheel_l, _ref_motor_l)

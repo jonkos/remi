@@ -1,0 +1,191 @@
+# Remi OS
+
+Lokalni „mozak" za dečjeg robota: **STT → lokalni LLM → TTS** + pravila + roditeljski režim,
+sa setup wizard-om i Windows instalaterom. Sve ostaje na računaru roditelja — nema naloga,
+nema oblaka, nema pretplate. Roditelj donosi hardver (ESP32/RPi ili gotov robot), a Remi OS
+servira model robotu preko Wi-Fi/LAN-a.
+
+Arhitektura: [`../docs/REMiOS.md`](../docs/REMiOS.md) · platforme/hardver/iOS:
+[`../docs/PLATFORMS.md`](../docs/PLATFORMS.md) · protokol:
+[`../docs/PROTOCOL.md`](../docs/PROTOCOL.md).
+
+## Šta Remi OS radi
+
+- **LLM backend** (jedan od):
+  - `builtin` — ugrađeni `llama-server` (llama.cpp) + Qwen3 GGUF model koji wizard preuzme
+    (automatski izbor po RAM/VRAM);
+  - `ollama` (127.0.0.1:11434), `lmstudio` (127.0.0.1:1234) — ako ih roditelj već ima;
+  - `remote` — bilo koji OpenAI-kompatibilni endpoint (npr. veći model na drugoj mašini).
+- **Govor**: faster-whisper (STT, srpski) i Piper (TTS, srpski glas offline, ~77 MB);
+  StyleTTS2 i espeak-ng su opcioni fallback-ovi. edge-tts/gTTS se **ne** koriste.
+- **Robot**: WebSocket `/ws` protokol kompatibilan sa Remi firmware-om (v3/v4) — wake reč
+  „Hej Remi", PTT preko BOOT dugmeta, PCM audio 16 kHz, emocije i pokreti.
+- **Gotovi roboti**: OpenAI-kompatibilni proxy `/v1/*` (token auth) — robotu se kao base URL
+  upiše `http://<IP-računara>:8770/v1` i token.
+- **Setup wizard** u browseru (`/setup`) i **roditeljski panel** (`/panel`): dnevni limit,
+  tiho vreme, statistika, poslednji razgovori, uparivanje robota (QR + token).
+- **Privatnost**: upravljački UI/API rade samo sa loopback-a; robot se autentikuje tokenom;
+  podaci su u `%LOCALAPPDATA%\RemiOS` (Windows) / `~/.local/share/remi-os` (Linux).
+
+## Brzi start (razvoj)
+
+```bash
+cd remi-os
+uv venv && uv pip install -e ".[dev]"        # ili: pip install -e ".[dev]"
+python -m remi_os serve --no-browser          # http://127.0.0.1:8770/setup
+python -m remi_os doctor                      # dijagnostika
+python -m remi_os selftest                    # UI, opcioni moduli (STT/TTS), glas, alati
+pytest -q
+```
+
+STT/TTS ekstra: `pip install -e ".[stt,tts]"` (faster-whisper, piper-tts). Bez njih radi sve
+osim prepoznavanja govora / glasa.
+
+Podrazumevano: server sluša `0.0.0.0:8770` (robot sa LAN-a), LLM `builtin` na
+`127.0.0.1:18080`. Sve se menja kroz `config.json` (wizard ili ručno):
+
+```jsonc
+{
+  "version": 1,
+  "setup_complete": false,
+  "server": {"host": "0.0.0.0", "port": 8770, "token": "<random>"},
+  "llm": {"backend": "builtin", "model": "", "base_url": "", "port": 18080,
+          "context_size": 4096, "max_tokens": 400, "temperature": 0.6, "gpu_layers": null},
+  "stt": {"model": "small", "language": "sr", "device": "auto", "compute_type": "int8"},
+  "tts": {"engine": "piper", "voice": "sr_RS-serbski_institut-medium"},
+  "robot": {"name": "Remi", "profile": "remi-esp32"},
+  "parental": {"daily_limit_min": 30, "bedtime_start": "21:00", "bedtime_end": "07:00"},
+  "consent": {"parent_ack": false}
+}
+```
+
+Lokacija podataka: Windows `%LOCALAPPDATA%\RemiOS`, Linux `~/.local/share/remi-os`
+(override: `REMI_OS_HOME`). Sadržaj: `config.json`, `data/` (memorija, upotreba), `logs/`,
+`models/` (GGUF), `voices/piper/`, `persona/remi.md`, `cache/whisper/`.
+
+## Katalog modela (builtin)
+
+| id | model | veličina | min RAM | min VRAM |
+|---|---|---|---|---|
+| `qwen3-1.7b-q4` | Qwen3-1.7B Q4_K_M | ~1.1 GB | 4 GB | — |
+| `qwen3-4b-q4` | Qwen3-4B-Instruct-2507 Q4_K_M | ~2.5 GB | 8 GB | 4 GB |
+| `qwen3-8b-q4` | Qwen3-8B Q4_K_M | ~5.0 GB | 12 GB | 6 GB |
+
+Izvor: `remi_os/llm/catalog.py` (pinovani HF URL-ovi, SHA-256 iz LFS oid-a). Preuzimanje je u
+wizard-u (resumable `.part`, SHA-256 provera, progres). Naš 35B model nije u katalogu — za
+njega izaberi `remote`/`ollama` (postojeći llama-server).
+
+## Uparivanje robota
+
+U wizard-u, korak 5, prvo izaberi **profil robota** (`remi_os/robots.py`):
+Remi ESP32 robot, DIY ESP32-S3, gotov robot sa OpenAI API-jem, Raspberry Pi kao mozak…
+Wizard prikaže tačna uputstva za izabrani profil (placeholdere `{api_base}`, `{token}`,
+`{ws_url}`, `{model}` popunjava iz trenutnog stanja).
+
+1. Remi/ESP32: QR je link `http://192.168.4.1/?host=<IP>&port=8770&token=<token>`.
+2. Robot bez Wi-Fi diže **Remi-Setup** AP (šifra `remi1234`); telefon se poveže, skenira QR i
+   portal je popunjen (SSID, lozinka, host, port, token) → „Sačuvaj i poveži".
+3. Firmware (v4) čuva `host/port/token` u NVS (`remicfg`) — nema rekompajliranja.
+   Novi ESP32: `site/flash/` — factory firmware se flešuje jednim klikom iz Chrome/Edge (WebSerial).
+4. Gotovi roboti / bilo koji OpenAI-kompatibilni firmware: Base URL `http://<IP>:8770/v1`,
+   API key/token = server token, model bilo koji string.
+5. Za ručno povezivanje: `ws://<IP>:8770/ws` + token.
+6. **mDNS**: server oglašava `_remi._tcp.local.` i host `remi.local` (zeroconf), pa robot/klijent
+   može da koristi `http://remi.local:8770/v1` umesto IP-a (gde OS to podržava).
+   Isključivanje: `REMI_OS_MDNS=0`.
+
+## Windows instalater
+
+Zahtevi na build mašini: Windows 10/11 x64, Python 3.11+, internet, [Inno Setup 6](https://jrsoftware.org/isinfo.php).
+
+```powershell
+powershell -ExecutionPolicy Bypass -File installer\windows\build.ps1
+# -> dist\RemiOS\ (PyInstaller onedir) i dist-installer\RemiOS-Setup.exe
+```
+
+`build.ps1` radi: venv `.venv-win` + `pip install -e ".[stt,tts,dev]" pyinstaller` →
+`packaging/fetch_assets.py --platform windows` → PyInstaller (`installer/windows/remios.spec`) →
+kopira `llama-server` + `ffmpeg` u `dist\RemiOS\bin\` i Piper glas u `dist\RemiOS\voices\piper\`
+→ Inno Setup (`remios.iss`).
+
+- Instalira u `%LOCALAPPDATA%\Programs\RemiOS` (bez admina), pravi precicu na desktopu
+  (opciono), autostart (opciono) i **firewall pravilo za TCP 8770 (profile=any)**; uninstaller
+  briše pravilo ali NE briše podatke roditelja (`%LOCALAPPDATA%\RemiOS`).
+- `-LlamaBackend cpu|vulkan|cuda` bira koji llama.cpp build ide u paket (default `cpu` —
+  radi svuda; `vulkan` je ~31 MB i ubrzava na većini GPU-ova; `cuda` je ~390 MB za NVIDIA).
+- Eksterni alati su pinovani u `packaging/manifest.json` (URL + SHA-256):
+  llama.cpp b13850 (CPU/Vulkan/CUDA 12.4), FFmpeg 8.1.4 LGPL (BtbN), srpski Piper glas
+  (`rhasspy/piper-voices`). `python packaging/fetch_assets.py --list` / `--check` / `--only NAME`.
+- PyInstaller pakuje i `faster-whisper` (ctranslate2/onnxruntime) i `piper-tts`; STT model
+  se u wizard-u može preuzeti dugmetom „Pripremi prepoznavanje govora" (korak 4,
+  `POST /api/setup/prepare-stt`, model u `cache/whisper/`); ako se preskoči, preuzme se pri
+  prvom prepoznavanju govora (internet tada treba).
+- Code signing/ikonu treba dodati kasnije (u `remios.iss` i `remios.spec` postoje mesta).
+- `RemiOS.exe` bez argumenata = `serve`; `RemiOS.exe doctor` / `selftest` / `version` rade
+  kao CLI komande (korisno za dijagnostiku). Log servera se uvek piše i u
+  `<podaci>/logs/remi-os.log` (bitno za windowed exe bez konzole).
+
+**Frozen build (PyInstaller) — provereno na Linuxu kao priprema za Windows:** ista
+`remios.spec` napravi `dist-linux/RemiOS/RemiOS` (`--distpath dist-linux --workpath
+build/pyi-linux`); `selftest` u frozen app-u prolazi (UI, persona, qrcode, faster-whisper,
+ctranslate2, onnxruntime, piper-tts, zeroconf, Piper sinteza). Frozen server je prošao i
+ceo WS tok sa pravim modelima: STT (faster-whisper tiny, uz automatski CPU fallback kada
+GPU put pukne zbog `libcublas`), LLM (realan 35B preko remote endpointa) → Piper TTS audio
+→ `emote`/`audio_end`/`state idle`, a log je upisan u `<podaci>/logs/remi-os.log`.
+
+Build na Linuxu za Windows ipak nije moguć: **Inno Setup faza i Windows-specifične stvari
+(`CREATE_NO_WINDOW`, firewall pravilo, `%LOCALAPPDATA%` putanje, llama.cpp/ffmpeg binari)**
+se proveravaju na Windows mašini. Manifest URL-ovi su provereni (HTTP 200) i pinovani
+SHA-256 vrednostima.
+
+## Raspberry Pi / Linux (eksperimentalno)
+
+```bash
+bash installer/linux-rpi/install.sh
+# systemd --user servis remi-os.service; podaci u ~/.local/share/remi-os
+# setup: http://127.0.0.1:8770/setup (otvori na Pi-ju)
+```
+
+Za rad bez prijave: `loginctl enable-linger $USER`. RPi image je planiran kasnije.
+
+## Testovi
+
+```bash
+cd remi-os && python -m pytest -q
+```
+
+Pokriveno: config validacija/upis, hardver preporuke, katalog, downloader (resume/SHA na
+lokalnom HTTP serveru), LLM manager (lazni OpenAI server), wizard/panel API, OpenAI proxy,
+`/ws` auth i wake tok, engine (wake/tagovi/memorija/upotreba/roditeljski režim), robot
+profili, mDNS, STT priprema i CPU fallback, packaging helperi, CLI i realna Piper sinteza
+(ako je glas dostupan na mašini).
+
+## Licencni filter (komplet bez NC/nezvaničnih komponenti)
+
+- **Sme**: Qwen (Apache-2.0), llama.cpp (MIT), faster-whisper (MIT), Piper (`piper-tts` MIT;
+  glas: proveriti MODEL_CARD/atribuciju), StyleTTS2 srpski (Apache-2.0; opciono), espeak-ng (GPL).
+- **Ne sme u komercijalni paket**: edge-tts, gTTS (nezvanično), OmniVoice (CC-BY-NC),
+  F5 srpski (neprodukciono).
+
+## Troubleshooting
+
+- **Robot ne vidi računar**: proveri da su na istoj mreži i da je firewall pravilo za TCP 8770
+  dodato (instalater to radi; ručno: `netsh advfirewall firewall add rule name="Remi OS (robot)"
+  dir=in action=allow protocol=TCP localport=8770 profile=any`).
+- **Wizard se ne otvara sa telefona**: to je namerno — `/setup` i `/panel` rade samo sa
+  računara (loopback). Otvori ih na računaru; robotu treba samo `ws://IP:8770/ws` + token.
+- **`llama-server binar nije pronadjen`**: pokreni `build.ps1` bez `-SkipFetch` ili stavi
+  `llama-server.exe` + DLL-ove u `bin/` pored `RemiOS.exe` (dev: `REMI_OS_BIN_DIR`).
+- **Model se ne podešava**: proveri `python -m remi_os doctor`; na Windowsu GPU detekcija koristi
+  `nvidia-smi` (ako postoji); bez GPU-a `-ngl 0` (CPU).
+- **Nema zvuka**: proveri da je glas u `<podaci>/voices/piper/sr_RS-serbski_institut-medium.onnx`
+  (+ `.json`) i da `piper-tts` radi (`pip install -e ".[tts]"`); `ffmpeg` je u `bin/` za resample.
+- **STT prvi put sporo**: faster-whisper skida `small` model u `<podaci>/cache/whisper/`.
+  U wizard-u (korak 4) možeš ga preuzeti unapred dugmetom „Pripremi prepoznavanje govora".
+  Ako na mašini postoji NVIDIA drajver bez CUDA runtime-a (`libcublas`), STT `device="auto"`
+  automatski prelazi na CPU i nastavlja da radi (u logu piše `[stt] auto uredjaj nije uspeo`).
+- **Prekinut download modela**: samo pritisni ponovo u wizard-u — nastavlja od `.part`.
+- **Logovi**: `<podaci>/logs/remi-os.log` (server, engine, uvicorn) i
+  `<podaci>/logs/llama-server.log`; u frozen/Windows exe-u log se piše u fajl i bez konzole.
+- **Dijagnostika paketa**: `RemiOS.exe selftest` (ili `python -m remi_os selftest`) proverava
+  UI fajlove, opcione module (STT/TTS), Piper glas i alate; `doctor` daje hardver/LLM status.

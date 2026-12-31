@@ -1,0 +1,9 @@
+# Remi v2 - vrat/sedlo za glavu (na deck z=62)
+units("mm")
+_neck = box(40, 32, 4, z0=62, at=(37, 0, 0))
+  | add(box(14, 28, 11, z0=65, at=(37, 0, 0)))
+  | cut(cyl(33.3, 20, axis=x), at=(37, 0, 104))
+  | cut(box(14.4, 8.6, 4.4, at=(37, 0, 70.0)))
+  | cut(cyl(1.7, 30, axis=y), at=(37, 0, 69.5))
+  | cut(cyl(1.7, 6, z0=61), at=[(22, 11.5, 0), (22, -11.5, 0), (52, 11.5, 0), (52, -11.5, 0)])
+neck = _neck

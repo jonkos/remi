@@ -1,0 +1,261 @@
+"""Integracioni testovi za FastAPI aplikaciju Remi OS-a (wizard/panel API)."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+from remi_os.app import create_app, is_loopback
+from remi_os.paths import AppPaths
+from remi_os.runtime import build_runtime
+
+
+@pytest.fixture()
+def runtime(tmp_path):
+    paths = AppPaths(tmp_path / "RemiOS")
+    rt = build_runtime(paths)
+    rt.config.tts.engine = "none"
+    rt.config.save(paths)
+    return rt
+
+
+@pytest.fixture()
+def client(runtime):
+    app = create_app(runtime)
+    with TestClient(app) as c:
+        yield c
+
+
+def test_loopback_helper():
+    assert is_loopback("127.0.0.1")
+    assert is_loopback("::1")
+    assert is_loopback("::ffff:127.0.0.1")
+    assert is_loopback("testclient")
+    assert not is_loopback("192.168.1.50")
+    assert not is_loopback("10.0.0.7")
+
+
+def test_health(client):
+    r = client.get("/health")
+    assert r.status_code == 200
+    data = r.json()
+    assert data["ok"] is True
+    assert data["name"] == "Remi OS"
+    assert data["tts"] == "none"
+
+
+def test_setup_state_shape(client):
+    r = client.get("/api/setup/state")
+    assert r.status_code == 200
+    s = r.json()
+    for key in ("version", "setup_complete", "hardware", "recommended_model_ids",
+                "models", "llm", "tts", "pairing", "download", "config"):
+        assert key in s, key
+    assert s["recommended_model_ids"]
+    assert any(m["recommended"] for m in s["models"])
+    assert s["pairing"]["ws_url"].endswith(f":{s['pairing']['port']}/ws")
+    assert s["pairing"]["token"] == s["config"]["server"]["token"]
+    assert len(s["pairing"]["token"]) >= 20
+    # katalog robota za wizard (korak 5)
+    ids = {p["id"] for p in s["robot_profiles"]}
+    assert {"remi-esp32", "openai-compatible", "raspberry-pi"} <= ids
+    assert all("steps" in p and "supported" in p for p in s["robot_profiles"])
+    assert s["config"]["robot"]["profile"] == "remi-esp32"
+
+
+def test_config_rejects_unknown_robot_profile(client, runtime):
+    r = client.post("/api/setup/config", json={"robot": {"profile": "nema-ovog"}})
+    assert r.status_code == 400
+    assert runtime.config.robot.profile == "remi-esp32"
+    r = client.post("/api/setup/config", json={"robot": {"profile": "openai-compatible"}})
+    assert r.status_code == 200
+    assert r.json()["config"]["robot"]["profile"] == "openai-compatible"
+    saved = json.loads(runtime.paths.config_file.read_text(encoding="utf-8"))
+    assert saved["robot"]["profile"] == "openai-compatible"
+
+
+def test_config_update_persists(client, runtime):
+    r = client.post("/api/setup/config", json={
+        "llm": {"backend": "ollama", "model": "qwen3:4b"},
+        "parental": {"daily_limit_min": 15},
+    })
+    assert r.status_code == 200
+    assert r.json()["config"]["llm"]["backend"] == "ollama"
+    saved = json.loads(runtime.paths.config_file.read_text(encoding="utf-8"))
+    assert saved["llm"]["backend"] == "ollama"
+    assert saved["parental"]["daily_limit_min"] == 15
+    # setup_complete se ne moze postaviti preko /config
+    r2 = client.post("/api/setup/config", json={"setup_complete": True})
+    assert r2.status_code == 200
+    assert runtime.config.setup_complete is False
+
+
+def test_config_rejects_invalid(client):
+    r = client.post("/api/setup/config", json={"llm": {"backend": "nesto"}})
+    assert r.status_code == 400
+    r = client.post("/api/setup/config", json={"parental": {"bedtime_start": "99:99"}})
+    assert r.status_code == 400
+    r = client.post("/api/setup/config", content="nije json", headers={"Content-Type": "application/json"})
+    assert r.status_code == 400
+
+
+def test_download_endpoints(client):
+    r = client.get("/api/setup/download")
+    assert r.status_code == 200
+    assert r.json()["active"] is False
+    r = client.post("/api/setup/download-model", json={"model_id": "nema-ovog"})
+    assert r.status_code == 404
+    r = client.post("/api/setup/download-model", json={})
+    assert r.status_code == 400
+
+
+def test_token_rotate(client, runtime):
+    old = runtime.config.server.token
+    r = client.post("/api/setup/token/rotate")
+    assert r.status_code == 200
+    new = r.json()["token"]
+    assert new != old and new == runtime.config.server.token
+    assert r.json()["pairing"]["token"] == new
+
+
+def test_complete_and_redirect(client, runtime):
+    assert client.get("/", follow_redirects=False).headers["location"] == "/setup"
+    r = client.post("/api/setup/complete")
+    assert r.status_code == 200 and r.json()["setup_complete"] is True
+    assert runtime.config.setup_complete is True
+    assert client.get("/", follow_redirects=False).headers["location"] == "/panel"
+
+
+def test_pages_exist(client):
+    r = client.get("/setup")
+    assert r.status_code == 200
+    assert "/static/app.js" in r.text
+    r = client.get("/panel")
+    assert r.status_code == 200
+    assert "/static/panel.js" in r.text
+    for path in ("/static/app.js", "/static/panel.js", "/static/style.css"):
+        assert client.get(path).status_code == 200
+
+
+def test_lan_clients_cannot_reach_ui_or_api(runtime):
+    app = create_app(runtime)
+    with TestClient(app, client=("192.168.1.50", 54321)) as lan:
+        assert lan.get("/health").status_code == 200
+        for path in ("/", "/setup", "/panel", "/api/setup/state",
+                     "/api/setup/download", "/api/parental/state"):
+            assert lan.get(path).status_code == 403, path
+        assert lan.post("/api/setup/config", json={}).status_code == 403
+        assert lan.post("/api/parental/settings", json={}).status_code == 403
+        # /stats i /v1 nisu loopback-only, ali traze token
+        assert lan.get("/stats").status_code == 403
+
+
+def test_parental_endpoints(client, runtime):
+    r = client.post("/api/parental/settings", json={
+        "daily_limit_min": 20, "bedtime_start": "20:00", "bedtime_end": "06:30",
+    })
+    assert r.status_code == 200
+    assert r.json()["parental"]["daily_limit_min"] == 20
+    st = client.get("/api/parental/state")
+    assert st.status_code == 200
+    data = st.json()
+    assert data["daily_limit_min"] == 20
+    assert data["bedtime"] == {"start": "20:00", "end": "06:30"}
+    assert "recent" in data and "robots" in data
+    # neispravan unos
+    r = client.post("/api/parental/settings", json={"bedtime_start": "x"})
+    assert r.status_code == 400
+
+
+def test_stats_requires_token(client, runtime):
+    assert client.get("/stats").status_code == 403
+    token = runtime.config.server.token
+    assert client.get("/stats", params={"token": token}).status_code == 200
+
+
+def test_qr_svg(client):
+    r = client.get("/api/setup/qr.svg", params={"data": "remi://pair?host=1.2.3.4&port=8770&token=abc"})
+    assert r.status_code == 200
+    assert "svg" in r.headers["content-type"]
+    assert "<svg" in r.text
+
+
+def test_stt_prepare_endpoints(client, runtime, monkeypatch):
+    stt = runtime.engine.stt
+    monkeypatch.setattr(stt, "is_ready", lambda: False)
+    monkeypatch.setattr(stt, "start_prepare", lambda: True)
+    monkeypatch.setattr(stt, "prepare_status", lambda: {
+        "active": True, "model": "small", "ready": False, "error": None, "message": "Preuzimam"})
+    r = client.get("/api/setup/stt")
+    assert r.status_code == 200
+    data = r.json()
+    assert data["ready"] is False
+    assert data["status"]["active"] is True
+    r = client.post("/api/setup/prepare-stt")
+    assert r.status_code == 200
+    assert r.json()["started"] is True
+    assert r.json()["status"]["active"] is True
+    state = client.get("/api/setup/state").json()
+    assert state["stt"]["status"]["active"] is True
+    assert state["stt"]["model"] == "small"
+
+
+def test_test_tts_with_none(client):
+    r = client.post("/api/setup/test-tts", json={"text": "Zdravo"})
+    assert r.status_code == 200
+    assert r.json()["ok"] is False
+
+
+# ---------------------------------------------------------------- OpenAI proxy
+def _make_fake_upstream():
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_POST(self):
+            length = int(self.headers.get("Content-Length") or 0)
+            _ = self.rfile.read(length)
+            Handler.seen_auth.append(self.headers.get("Authorization"))
+            body = json.dumps({
+                "id": "chatcmpl-1", "object": "chat.completion",
+                "choices": [{"index": 0, "message": {"role": "assistant", "content": "Zdravo iz lokalnog LLM-a"}, "finish_reason": "stop"}],
+            }).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    Handler.seen_auth = []
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=srv.serve_forever, daemon=True)
+    thread.start()
+    return srv, thread, Handler
+
+
+def test_openai_proxy_requires_token_and_forwards(client, runtime):
+    srv, thread, handler = _make_fake_upstream()
+    try:
+        runtime.update_config({"llm": {
+            "backend": "remote", "base_url": f"http://127.0.0.1:{srv.server_address[1]}/v1",
+            "api_key": "tajni-kljuc", "model": "lazni-model",
+        }})
+        token = runtime.config.server.token
+        payload = {"model": "lazni-model", "messages": [{"role": "user", "content": "Zdravo"}]}
+        r = client.post("/v1/chat/completions", json=payload)
+        assert r.status_code == 401
+        r = client.post("/v1/chat/completions", json=payload,
+                        headers={"Authorization": f"Bearer {token}"})
+        assert r.status_code == 200
+        assert r.json()["choices"][0]["message"]["content"] == "Zdravo iz lokalnog LLM-a"
+        # ka LLM backendu ide njegov kljuc, ne token robota
+        assert handler.seen_auth and handler.seen_auth[-1] == "Bearer tajni-kljuc"
+    finally:
+        srv.shutdown()
+        srv.server_close()
+        thread.join(timeout=5)

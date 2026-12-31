@@ -1,0 +1,13 @@
+{
+  "name": "Remi firmware",
+  "version": "4.0-factory",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [
+        {"path": "remi185-factory.bin", "offset": 0}
+      ]
+    }
+  ]
+}

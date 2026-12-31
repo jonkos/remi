@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.venv-*/
+.pytest_cache/
+
+# Build artifacts
+remi-os/build/
+remi-os/dist/
+remi-os/dist-*/
+remi-os/dist-installer/
+remi-os/packaging/cache/
+remi-os/packaging/assets/
+firmware/.pio/
+build/
+dist/
+
+# Models, voices, runtime data (never commit)
+*.gguf
+*.onnx
+*.part
+models/
+voices/
+cache/
+data/
+logs/
+config.json
+*.local.json
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Local tooling
+.idea/
+.vscode/
+.DS_Store

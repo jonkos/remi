@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remi OS — Podešavanje</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="wrap wizard">
+
+  <header>
+    <h1>Remi <span class="accent">OS</span> — podešavanje</h1>
+    <p class="sub">Lokalni „mozak" za robotskog druga. Bez oblaka, bez naloga.</p>
+  </header>
+
+  <!-- Traka da je podešavanje već završeno -->
+  <div id="doneBanner" class="banner done" hidden>
+    Podešavanje je već završeno. Možete proći kroz korake još jednom ili otići u
+    <a href="/panel">roditeljski panel</a>.
+  </div>
+
+  <!-- Indicacija koraka -->
+  <ol id="stepper" class="stepper" aria-label="Koraci podešavanja">
+    <li data-step="1"><span class="num">1</span>Dobrodošli</li>
+    <li data-step="2"><span class="num">2</span>Mozak robota</li>
+    <li data-step="3"><span class="num">3</span>Preuzimanje i pokretanje</li>
+    <li data-step="4"><span class="num">4</span>Test i glas</li>
+    <li data-step="5"><span class="num">5</span>Poveži robota</li>
+  </ol>
+  <div id="progress" class="progress" role="progressbar"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"
+       aria-label="Napredak podešavanja"><div id="progressFill"></div></div>
+  <p id="progressLabel" class="progress-label">Korak 1 od 5</p>
+
+  <!-- Globalne poruke (aria-live) -->
+  <div id="msg" class="msg" role="status" aria-live="polite"></div>
+
+  <main id="steps">
+
+    <!-- ============ Korak 1: Dobrodošli ============ -->
+    <section id="step-1" class="step-section" aria-labelledby="h-step-1">
+      <h2 id="h-step-1">Dobrodošli u Remi OS</h2>
+      <div class="card">
+        <p class="fg">Remi OS pretvara ovaj računar u <b>lokalni mozak</b> za robotskog druga:
+        glas deteta → prepoznavanje govora → lokalni AI model → govorni odgovor.</p>
+        <p>Sve se dešava <b>na ovom računaru</b> — snimci govora, modeli i memorija razgovora
+        ne napuštaju Vaš računar ni u kom trenutku. Nema oblaka, nema naloga, nema pretplate.</p>
+        <p>Proverite hardver koji smo detektovali:</p>
+        <div id="hwSummary" aria-live="polite"><p class="muted">Detektovanje hardvera…</p></div>
+      </div>
+    </section>
+
+    <!-- ============ Korak 2: Mozak robota ============ -->
+    <section id="step-2" class="step-section" aria-labelledby="h-step-2">
+      <h2 id="h-step-2">Mozak robota</h2>
+      <p class="muted">Izaberite gde će raditi AI model koji odgovara na pitanja.</p>
+
+      <fieldset class="backend-field">
+        <legend class="visually-hidden">Izvor AI modela</legend>
+
+        <!-- Ugrađeni model -->
+        <label class="opt-card" data-backend="builtin">
+          <input type="radio" name="backend" value="builtin">
+          <span class="title">Ugrađeni model (preporučeno)</span>
+          <span class="meta">Model se preuzima i pokreće na ovom računaru (llama.cpp).</span>
+        </label>
+        <div id="builtinModels" class="subpanel" hidden>
+          <p class="muted small">Dostupni modeli (automatski izbor po hardveru):</p>
+          <div id="builtinList" aria-live="polite"><p class="muted">Učitavanje kataloga modela…</p></div>
+        </div>
+
+        <!-- Ollama -->
+        <label class="opt-card" data-backend="ollama">
+          <input type="radio" name="backend" value="ollama">
+          <span class="title">Ollama</span>
+          <span class="meta">Ako već koristite Ollama na ovom računaru.</span>
+        </label>
+        <div id="ollamaPanel" class="subpanel" hidden>
+          <p id="ollamaStatus" class="muted small" aria-live="polite"></p>
+          <div id="ollamaSelectWrap" hidden>
+            <label for="ollamaModel">Model</label>
+            <select id="ollamaModel"></select>
+          </div>
+          <div id="ollamaInputWrap">
+            <label for="ollamaModelInput">Naziv modela</label>
+            <input id="ollamaModelInput" type="text" placeholder="npr. qwen2.5:3b">
+          </div>
+        </div>
+
+        <!-- LM Studio -->
+        <label class="opt-card" data-backend="lmstudio">
+          <input type="radio" name="backend" value="lmstudio">
+          <span class="title">LM Studio</span>
+          <span class="meta">Ako koristite LM Studio server na ovom računaru.</span>
+        </label>
+        <div id="lmstudioPanel" class="subpanel" hidden>
+          <p id="lmstudioStatus" class="muted small" aria-live="polite"></p>
+          <div id="lmstudioSelectWrap" hidden>
+            <label for="lmstudioModel">Model</label>
+            <select id="lmstudioModel"></select>
+          </div>
+          <div id="lmstudioInputWrap">
+            <label for="lmstudioModelInput">Naziv modela</label>
+            <input id="lmstudioModelInput" type="text" placeholder="npr. local-model">
+          </div>
+        </div>
+
+        <!-- Remote -->
+        <label class="opt-card" data-backend="remote">
+          <input type="radio" name="backend" value="remote">
+          <span class="title">Drugi server (remote)</span>
+          <span class="meta">Bilo koji OpenAI-kompatibilan endpoint (npr. na drugoj mašini).</span>
+        </label>
+        <div id="remotePanel" class="subpanel" hidden>
+          <label for="remoteBaseUrl">Base URL</label>
+          <input id="remoteBaseUrl" type="text" placeholder="http://host:8000/v1">
+          <label for="remoteApiKey">API ključ (opciono)</label>
+          <input id="remoteApiKey" type="password" placeholder="ostavite prazno ako nije potreban">
+          <label for="remoteModel">Naziv modela</label>
+          <input id="remoteModel" type="text" placeholder="npr. mistral-7b">
+        </div>
+      </fieldset>
+    </section>
+
+    <!-- ============ Korak 3: Preuzimanje i pokretanje ============ -->
+    <section id="step-3" class="step-section" aria-labelledby="h-step-3">
+      <h2 id="h-step-3">Preuzimanje i pokretanje</h2>
+      <div id="step3Info" class="card" aria-live="polite">
+        <p class="muted">Učitavanje…</p>
+      </div>
+      <p id="step3Warn" class="warn" hidden>⚠ Nastavljate bez pokretanja mozga — robot neće moći da odgovara na pitanja dok to ne rešite (možete je pokrenuti i kasnije iz panela).</p>
+    </section>
+
+    <!-- ============ Korak 4: Test i glas ============ -->
+    <section id="step-4" class="step-section" aria-labelledby="h-step-4">
+      <h2 id="h-step-4">Test i glas</h2>
+
+      <div class="card">
+        <h3>Test mozga</h3>
+        <p class="muted">Pošaljite probno pitanje izabranom modelu i proverite odgovor.</p>
+        <button type="button" id="btnTestLlm" class="btn">Testiraj mozak</button>
+        <div id="testResult" aria-live="polite"></div>
+      </div>
+
+      <div class="card">
+        <h3>Glas (TTS)</h3>
+        <label for="ttsEngine">Sintetizator glasa</label>
+        <select id="ttsEngine">
+          <option value="piper">Piper (srpski, preporučeno)</option>
+          <option value="none">Bez glasa</option>
+        </select>
+        <p id="ttsInfo" class="muted small" aria-live="polite"></p>
+        <div class="row">
+          <button type="button" id="btnTestTts" class="btn">Pusti glas</button>
+          <span id="ttsStatus" class="muted" aria-live="polite"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Prepoznavanje govora (STT)</h3>
+        <p class="muted">Model pretvara dečji govor u tekst (faster-whisper, lokalno). Preuzmi ga sada
+        da prvi razgovor radi odmah i da kasnije radi i bez interneta.</p>
+        <p id="sttStatus" class="muted small" aria-live="polite"></p>
+        <button type="button" id="btnPrepareStt" class="btn">Pripremi prepoznavanje govora</button>
+      </div>
+
+      <div class="card consent">
+        <label class="check">
+          <input type="checkbox" id="consentCheck">
+          <span>Ja sam roditelj/staratelj i saglasan/na sam da Remi OS čuva razgovore
+          i memoriju <b>lokalno na ovom računaru</b> (ništa se ne šalje u oblak).</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- ============ Korak 5: Poveži robota ============ -->
+    <section id="step-5" class="step-section" aria-labelledby="h-step-5">
+      <h2 id="h-step-5">Poveži robota</h2>
+
+      <div class="card">
+        <h3>Koji robot povezuješ?</h3>
+        <label for="robotProfile">Izaberi robota / način povezivanja</label>
+        <select id="robotProfile" aria-describedby="robotProfileDesc"></select>
+        <p id="robotProfileDesc" class="muted small"></p>
+        <ol id="robotSteps" class="steps-list muted"></ol>
+        <p id="robotProfileNote" class="muted small"></p>
+      </div>
+
+      <div class="card" id="qrPairingCard">
+        <h3>Uparivanje robota (QR za telefon)</h3>
+        <ol class="steps-list muted">
+          <li>Uključi robota; ako nema Wi-Fi, diže mrežu <b>Remi-Setup</b> (šifra <b>remi1234</b>).</li>
+          <li>Telefonom se poveži na <b>Remi-Setup</b>.</li>
+          <li>Skeniraj ovaj QR — otvara se robot portal sa već upisanim podacima;
+              izaberi Wi-Fi mrežu i pritisni <b>Sačuvaj i poveži</b>.</li>
+        </ol>
+        <img id="qrImg" class="qr-img" alt="QR kod za uparivanje robota" src="">
+        <p class="muted small">Polja na portalu: SSID, lozinka, host, port, token.
+        Nakon restarta robot se sam povezuje na Wi-Fi i na Remi OS.</p>
+      </div>
+
+      <fieldset class="card">
+        <legend>Ručno (napredno)</legend>
+        <p><label for="wsUrl">WS adresa</label><br>
+          <code id="wsUrl"></code>
+          <button type="button" class="btn small" data-copy="wsUrl">Kopiraj</button></p>
+        <p><label for="apiBase">API osnova (OpenAI-kompatibilno)</label><br>
+          <code id="apiBase"></code>
+          <button type="button" class="btn small" data-copy="apiBase">Kopiraj</button></p>
+        <p><label for="pairToken">Token</label><br>
+          <code id="pairToken"></code>
+          <button type="button" class="btn small" id="btnShowToken">Prikaži</button>
+          <button type="button" class="btn small" data-copy="pairToken">Kopiraj</button></p>
+        <button type="button" id="btnRotateToken" class="btn danger">Novi token</button>
+        <p class="muted small">Robot mora biti na istoj Wi-Fi mreži kao ovaj računar.</p>
+      </fieldset>
+
+      <p id="setupError" class="error" role="alert" aria-live="assertive" hidden></p>
+    </section>
+
+  </main>
+
+  <!-- Navigacija -->
+  <nav class="nav">
+    <button type="button" id="btnBack" class="btn secondary">← Nazad</button>
+    <button type="button" id="btnNext" class="btn primary">Počni →</button>
+  </nav>
+
+  <footer class="foot">
+    <p class="muted">Svi podaci ostaju na ovom računaru. <a href="/panel">Roditeljski panel →</a></p>
+  </footer>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

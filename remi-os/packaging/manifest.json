@@ -1,0 +1,75 @@
+{
+  "version": 2,
+  "notes": "Pinovani eksterni alati za Remi OS paket. Modeli (GGUF) se NE pakuju ovde - preuzimaju se iz setup wizard-a. SHA-256 je iz GitHub release metapodataka / Hugging Face LFS oid-a (provereno 2026-12-31).",
+  "platforms": {
+    "windows": {
+      "assets": [
+        {
+          "name": "llama-server-cpu",
+          "kind": "zip",
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13850/llama-b13850-bin-win-cpu-x64.zip",
+          "sha256": "7e726229af21718fe16856011a298da695005ad8fabb89fcbf8413726a1b0f85",
+          "size": 27840480,
+          "files": ["llama-server.exe", "*.dll"],
+          "dest": "llama/cpu",
+          "required": true,
+          "notes": "llama.cpp b13850, Windows x64 CPU build - radi na svakom racunaru (sporije, ali sigurno)."
+        },
+        {
+          "name": "llama-server-vulkan",
+          "kind": "zip",
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13850/llama-b13850-bin-win-vulkan-x64.zip",
+          "sha256": "6ce3d2b3d1cccc907cf279ae2bde122dd206222de920d1a910dd9d45515e84f7",
+          "size": 31257695,
+          "files": ["llama-server.exe", "*.dll"],
+          "dest": "llama/vulkan",
+          "required": false,
+          "notes": "Opciono: Vulkan build za GPU (NVIDIA/AMD/Intel) - brze od CPU-a, ~10x manji od CUDA paketa."
+        },
+        {
+          "name": "llama-server-cuda",
+          "kind": "zip",
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13850/llama-b13850-bin-win-cuda-12.4-x64.zip",
+          "sha256": "d544d66d297db1ebf8dc59da154cfb4cf212a6edb1533a6795e2a68b09105a7f",
+          "size": 393162217,
+          "files": ["llama-server.exe", "*.dll"],
+          "dest": "llama/cuda",
+          "required": false,
+          "notes": "Opciono: CUDA 12.4 build za NVIDIA GPU (velik paket; proveriti da li zip sadrzi cudart dll-ove)."
+        },
+        {
+          "name": "ffmpeg",
+          "kind": "zip",
+          "url": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-30-12-43/ffmpeg-n8.1.4-54-gc9f829d653-win64-lgpl-8.1.zip",
+          "sha256": "9b5f28c7a96bae3b6a79a95ca2d60efa7a124de0f448090e957842dd8e5f4f52",
+          "size": 171397547,
+          "files": ["ffmpeg.exe"],
+          "dest": "ffmpeg",
+          "required": true,
+          "notes": "FFmpeg 8.1.4 (LGPL) za Windows x64 - audio resample/decode za TTS."
+        },
+        {
+          "name": "piper-voice-sr",
+          "kind": "files",
+          "dest": "voices/piper",
+          "required": true,
+          "files": [
+            {
+              "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/sr/sr_RS/serbski_institut/medium/sr_RS-serbski_institut-medium.onnx",
+              "filename": "sr_RS-serbski_institut-medium.onnx",
+              "sha256": "3141d26d3c56fbfadf237385016e085a4cbf400d3aa0e198ea1edd38cc6ec3aa",
+              "size": 76753841
+            },
+            {
+              "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/sr/sr_RS/serbski_institut/medium/sr_RS-serbski_institut-medium.onnx.json",
+              "filename": "sr_RS-serbski_institut-medium.onnx.json",
+              "sha256": "6ac8397fd5e8459112635f6a02793d580e8106f403e6a9e69c965a9cd29f1017",
+              "size": 6385
+            }
+          ],
+          "notes": "Srpski Piper glas (serbski_institut medium) - offline TTS; licencu/atribuciju glasa proveriti u MODEL_CARD."
+        }
+      ]
+    }
+  }
+}

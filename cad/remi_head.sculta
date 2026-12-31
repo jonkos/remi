@@ -1,0 +1,18 @@
+# Remi - kolevka (tubus) za glavu ESP32-S3-Touch-LCD-1.85C-BOX v1
+# Glava: Ø58 x 51.1 mm, ulazi sa zadnje strane (otvorena), prednji lip drzi lice.
+# Stampati sa prednjim licem na tlu (lip je prvi sloj), bez supporta.
+
+units("mm")
+
+# tubus spolja R33 (Ø66), unutra R29.6 (Ø59.2), duzina 58 (x 8..66), centar (37, 0, 98)
+_head = cyl(33, 58, axis=x, at=(37, 0, 98))
+  | cut(cyl(29.6, 60, axis=x, at=(37, 0, 98)))
+  # prednji lip: prsten R 27.8 .. 29.6, debljina 2.5 (x 63.4..65.9)
+  | add(cyl(29.7, 2.5, axis=x, at=(64.65, 0, 98)))
+  | cut(cyl(27.8, 3.6, axis=x, at=(64.7, 0, 98)))
+  # rebro na dnu (sprecava rotaciju glave u sedlu): 56 x 8 x 4, z 62..66
+  | add(box(56, 8, 4, at=(37, 0, 64)))
+  # poprecni sraf M3 kroz rebro
+  | cut(cyl(1.7, 12, axis=y, at=(37, 0, 63.5)))
+
+head = _head

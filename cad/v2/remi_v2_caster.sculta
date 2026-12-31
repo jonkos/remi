@@ -1,0 +1,14 @@
+# Remi v2 - zadnji kuglicni tockic za visi deck (z 56..58 na deck)
+units("mm")
+_r = 7.65
+_caster = cyl(11, 12, z0=4)
+  | add(cyl(10, 42, z0=16))
+  | add(cone(10, 16, 5, z0=53))
+  | add(cyl(16, 2, z0=56))
+  | cut(sphere(_r, segs=48), at=(0, 0, 7.5))
+  | cut(cyl(_r, 12, z0=7.5))
+  | cut(cyl(1.35, 8, z0=54), at=[
+      (0, 13, 0),
+      (-13 * 0.8660254, -6.5, 0),
+      (13 * 0.8660254, -6.5, 0)])
+caster = _caster

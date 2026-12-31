@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.venv-win/
+.pytest_cache/
+
+# Build / pakovanje
+dist/
+dist-*/
+build/
+dist-installer/
+installer/windows/build/
+packaging/cache/
+packaging/assets/
+
+# Podaci / tajne
+.env
+*.gguf
+*.onnx
+*.part

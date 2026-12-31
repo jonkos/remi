@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remi — flešovanje firmware-a (jedan klik)</title>
+<style>
+  :root { --bg:#10131a; --card:#181d28; --fg:#eef1f7; --mut:#9aa4b8; --acc:#ffd54a; --acc2:#4dd0e1; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--fg); line-height:1.6; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 40px 20px 60px; }
+  h1 { font-size: clamp(26px, 5vw, 38px); margin: 0 0 8px; }
+  h1 span { color: var(--acc); }
+  .sub { color: var(--mut); }
+  .card { background: var(--card); border: 1px solid #232a38; border-radius: 16px; padding: 20px; margin: 20px 0; }
+  ol { padding-left: 22px; }
+  li { margin: 6px 0; }
+  code { background:#0f131b; padding: 1px 6px; border-radius: 6px; }
+  a { color: var(--acc2); }
+  .small { color: var(--mut); font-size: 13.5px; }
+  esp-web-install-button button {
+    font-size: 16px; padding: 11px 18px; border-radius: 10px; border: 0;
+    background: var(--acc); color: #111; font-weight: 700; cursor: pointer;
+  }
+  esp-web-install-button [slot="unsupported"], esp-web-install-button [slot="not-allowed"] { color: #ff6b6b; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Flešuj <span>Remi firmware</span> jednim klikom</h1>
+  <p class="sub">Za robota sa <b>Waveshare ESP32-S3-Touch-LCD-1.85C-BOX</b> (ESP32-S3, 16 MB flash, 8 MB OPI PSRAM).
+  Factory build: nema Wi-Fi ni server podataka — sve upisuješ kroz <b>Remi-Setup</b> portal iz Remi OS wizard-a.</p>
+
+  <div class="card">
+    <ol>
+      <li>Poveži robota <b>USB-C kablom</b> sa računarom (kabl mora da podržava prenos podataka).</li>
+      <li>Otvori ovu stranicu u <b>Chrome</b> ili <b>Edge</b> browseru <b>na računaru</b>
+          (telefon/tablet, Safari i Firefox ne podržavaju WebSerial flešovanje).</li>
+      <li>Pritisni <b>„Instaliraj Remi firmware“</b>, izaberi USB uređaj i sačekaj da flešovanje završi.</li>
+      <li>Uključi robota (bez USB-a). Ako nema Wi-Fi mreže, robot podigne mrežu <b>Remi-Setup</b> (šifra <b>remi1234</b>).</li>
+      <li>U <b>Remi OS</b> setup wizard-u (korak 5 „Poveži robota“) izaberi profil „Remi robot“ i skeniraj QR
+          telefonom koji je na Remi-Setup mreži — otvara se robot portal sa već upisanim
+          host/port/token poljima.</li>
+      <li>U portalu izaberi Wi-Fi mrežu i pritisni „Sačuvaj i poveži“. Robot se restartuje i priča sa Remi OS-om.</li>
+    </ol>
+
+    <p style="margin-top:18px">
+      <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+      <esp-web-install-button manifest="manifest.json">
+        <button slot="activate">Instaliraj Remi firmware</button>
+        <span slot="unsupported">Ovaj browser ne podržava flešovanje preko USB-a. Koristi Chrome ili Edge na računaru.</span>
+        <span slot="not-allowed">Flešovanje radi samo na HTTPS stranici (ili na localhostu). Otvori ovu stranicu preko sajta ili lokalnog servera.</span>
+      </esp-web-install-button>
+    </p>
+    <p class="small">Ako stranicu otvaraš sa svog računara bez sajta:
+      <code>cd site &amp;&amp; python -m http.server 8787</code> → <code>http://localhost:8787/flash/</code>.</p>
+  </div>
+
+  <p class="small">Flešovanje briše postojeći firmware i podešavanja (Wi-Fi/server) na uređaju.
+  Robot posle toga pamti sve što upišeš u Remi-Setup portalu (NVS <code>remicfg</code> i <code>remiwifi</code>).</p>
+  <p class="small">Ne podržava: običan ESP32 (bez S3), ploče sa 4 MB flash-a, uređaje bez WebSerial podrške.
+  Za druge ESP32-S3 ploče: <code>firmware/src/pins.h</code> + <code>pio run -e remi185_factory -t upload</code>.</p>
+
+  <p><a href="../">← Nazad na Remi</a></p>
+</div>
+</body>
+</html>

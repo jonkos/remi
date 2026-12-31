@@ -1,0 +1,9 @@
+# Remi v2 - kolevka za glavu 1.85C-BOX (centar z=104)
+units("mm")
+_head = cyl(33, 58, axis=x, at=(37, 0, 104))
+  | cut(cyl(29.6, 60, axis=x, at=(37, 0, 104)))
+  | add(cyl(29.7, 2.5, axis=x, at=(64.65, 0, 104)))
+  | cut(cyl(27.8, 3.6, axis=x, at=(64.7, 0, 104)))
+  | add(box(22, 8, 4, at=(37, 0, 70)))
+  | cut(cyl(1.7, 12, axis=y, at=(37, 0, 69.5)))
+head = _head

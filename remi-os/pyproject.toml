@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "remi-os"
+version = "0.1.0"
+description = "Remi OS - lokalni mozak za decjeg robota (STT -> LLM -> TTS), setup wizard i roditeljski rezim"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+    "python-dotenv>=1.0",
+    "openai>=1.30",
+    "numpy>=1.26",
+    "httpx>=0.27",
+    "qrcode>=7.4",
+    "zeroconf>=0.130",
+]
+
+[project.optional-dependencies]
+stt = ["faster-whisper>=1.0"]
+tts = ["piper-tts>=1.2.0"]
+dev = ["pytest>=8", "pytest-asyncio>=0.23", "httpx>=0.27"]
+
+[project.scripts]
+remi-os = "remi_os.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["remi_os*"]
+
+[tool.setuptools.package-data]
+remi_os = ["wizard/static/*", "persona/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
