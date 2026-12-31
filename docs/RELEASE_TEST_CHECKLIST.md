@@ -1,6 +1,6 @@
 # Remi OS — checklist za test na pravim uređajima (Windows / RPi / ESP32)
 
-> Cilj: prije nego što se `v0.1.0-preview` (ili sledeći release) proglasi „radi za roditelje“,
+> Cilj: prije nego što se `v0.1.1-preview` (ili sledeći release) proglasi „radi za roditelje“,
 > prođi ovu listu na **stvarnom hardveru**. CI već pokriva build, frozen selftest, API smoke,
 > browser smoke i arm64 runner; ovde su stvari koje CI ne može da vidi (UAC/SmartScreen, pravi
 > zvuk, Wi-Fi/firewall, pravi robot, systemd na RPi-ju).
@@ -10,10 +10,10 @@
 
 ## 0. Priprema (zajedničko)
 
-- [ ] Preuzmi **najnoviji build**: artefakte iz CI-ja (`RemiOS-Setup-windows`,
-      `RemiOS-linux-x64`/`-arm64` na Actions runu) ili novi GitHub release; sačuvaj
-      `SHA256SUMS.txt`. **Napomena:** aktuelni `v0.1.0-preview` release je stariji build
-      (pre engleskog UI-a i Pro licence) — proveri datum pre testa.
+- [ ] Preuzmi **`v0.1.1-preview`** release (sadrži engleski UI i Pro licencu) ili najnovije
+      CI artefakte (`RemiOS-Setup-windows`, `RemiOS-linux-x64`/`-arm64` na Actions runu);
+      sačuvaj `SHA256SUMS.txt`. Stariji `v0.1.0-preview` nema EN UI ni Pro licencu — ne koristi
+      ga za ovu checklistu.
 - [ ] Proveri SHA-256 preuzetih fajlova:
       - Windows: `Get-FileHash .\RemiOS-Setup.exe -Algorithm SHA256`
       - Linux/RPi: `sha256sum RemiOS-linux-x64.tar.gz` / `RemiOS-linux-arm64.tar.gz`

@@ -16,7 +16,7 @@
 >
 > **Install:** [`docs/INSTALL.md`](docs/INSTALL.md) (English) — step-by-step setup for Windows,
 > Linux and Raspberry Pi. Prebuilt packages are in GitHub Release
-> [`v0.1.0-preview`](https://github.com/jonkos/remi/releases/tag/v0.1.0-preview).
+> [`v0.1.1-preview`](https://github.com/jonkos/remi/releases/tag/v0.1.1-preview).
 
 ## Repository layout
 
