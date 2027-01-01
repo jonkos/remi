@@ -7,7 +7,7 @@
   // Jezik stranice dolazi iz <html lang="...">; saljemo ga API-ju da bi poruke bile na istom jeziku.
   const LANG = (document.documentElement.lang || "").toLowerCase().startsWith("sr") ? "sr" : "en";
   const LOCALE = LANG === "sr" ? "sr-RS" : "en-US";
-  const state = { data: null, timer: null, tokenVisible: false };
+  const state = { data: null, timer: null, tokenVisible: false, profiles: null };
   const FORM_IDS = ["dailyLimit", "bedtimeStart", "bedtimeEnd"];
   const params = new URLSearchParams(window.location.search);
   let TOKEN = (params.get("token") || "").trim();
@@ -126,6 +126,7 @@
       $("licenseKey").value = "";
       renderLicense(st);
       setMsg(st.pro ? "Pro license activated. Thank you!" : (st.message || ""), st.pro ? "ok" : "err");
+      await refresh();
     } catch (err) {
       setMsg("Activation failed: " + err.message, "err");
     } finally { btn.disabled = false; }
@@ -150,9 +151,104 @@
       const st = await api("/api/license/deactivate", { method: "POST", timeoutMs: 30000 });
       renderLicense(st);
       setMsg("This device was deactivated. You can activate the key on another device.", "ok");
+      await refresh();
     } catch (err) {
       setMsg("Deactivation failed: " + err.message, "err");
     } finally { btn.disabled = false; }
+  }
+
+  // ------------------------------------------------------------ profili dece
+  function renderProfiles(p) {
+    state.profiles = p;
+    const items = (p && p.items) || [];
+    const box = $("profilesList");
+    const summary = $("profilesSummary");
+    const hint = $("profilesProHint");
+    const add = $("btnAddProfile");
+    if (!box) return;
+    const limit = Number((p && p.limit) || 1);
+    if (summary) {
+      summary.textContent = "Profiles: " + items.length + " / " + limit + " · "
+        + (p && p.pro ? "Pro license active" : "Core (1 profile)");
+    }
+    const atLimit = items.length >= limit;
+    if (hint) {
+      hint.hidden = Boolean(p && p.pro) || !atLimit;
+      if (p && !p.pro && atLimit) hint.textContent = "Core supports 1 profile. Activate a Remi OS Pro license to add up to 4 children.";
+    }
+    if (add) add.disabled = atLimit;
+    box.replaceChildren();
+    for (const item of items) {
+      const active = p && item.id === p.active_id;
+      const nameInput = el("input", { type: "text", value: item.name || "", maxlength: 40,
+        placeholder: "Name", "aria-label": "Child's name" });
+      const ageInput = el("input", { type: "text", value: item.age || "", maxlength: 20,
+        placeholder: "Age", "aria-label": "Age" });
+      box.appendChild(el("div", { class: "profile-row" + (active ? " active" : "") }, [
+        nameInput,
+        ageInput,
+        el("button", { type: "button", class: "btn small secondary", text: active ? "Active" : "Use",
+          disabled: active, onclick: () => selectProfile(item.id) }),
+        el("button", { type: "button", class: "btn small secondary", text: "Save",
+          onclick: () => saveProfile(item.id, nameInput, ageInput) }),
+        el("button", { type: "button", class: "btn small danger", text: "Delete",
+          disabled: items.length <= 1, onclick: () => deleteProfile(item) }),
+      ]));
+    }
+  }
+
+  async function selectProfile(id) {
+    try {
+      await api(API + "/profiles/select", { method: "POST", body: { id }, timeoutMs: 15000 });
+      setMsg("Profile selected.", "ok");
+      await refresh();
+    } catch (err) { setMsg("Error: " + err.message, "err"); }
+  }
+
+  async function saveProfile(id, nameInput, ageInput) {
+    const name = (nameInput.value || "").trim();
+    if (!name) { setMsg("Enter the child's name.", "err"); return; }
+    try {
+      await api(API + "/profiles/update", {
+        method: "POST", body: { id, name, age: (ageInput.value || "").trim() }, timeoutMs: 15000,
+      });
+      setMsg("Profile saved.", "ok");
+      await refresh();
+    } catch (err) { setMsg("Error: " + err.message, "err"); }
+  }
+
+  async function deleteProfile(item) {
+    const ok = window.confirm("Delete profile “" + (item.name || "") + "”? This child's memory and conversations will be removed.");
+    if (!ok) return;
+    try {
+      await api(API + "/profiles/delete", { method: "POST", body: { id: item.id }, timeoutMs: 15000 });
+      setMsg("Profile deleted.", "ok");
+      await refresh();
+    } catch (err) { setMsg("Error: " + err.message, "err"); }
+  }
+
+  async function addProfile() {
+    const nameInput = $("newProfileName");
+    const ageInput = $("newProfileAge");
+    if (!nameInput) return;
+    const name = (nameInput.value || "").trim();
+    if (!name) { setMsg("Enter the child's name.", "err"); return; }
+    const btn = $("btnAddProfile");
+    if (btn) btn.disabled = true;
+    try {
+      await api(API + "/profiles", {
+        method: "POST", body: { name, age: (ageInput && ageInput.value || "").trim() }, timeoutMs: 15000,
+      });
+      nameInput.value = "";
+      if (ageInput) ageInput.value = "";
+      setMsg("Profile added.", "ok");
+      await refresh();
+    } catch (err) {
+      setMsg("Error: " + err.message, "err");
+    } finally {
+      const p = state.profiles || {};
+      if (btn) btn.disabled = ((p.items || []).length >= Number(p.limit || 1));
+    }
   }
 
   function render(data) {
@@ -194,6 +290,11 @@
     }
 
     // --- poslednji razgovori
+    const activeProf = ((state.profiles && state.profiles.items) || []).find(
+      (x) => state.profiles && x.id === state.profiles.active_id
+    );
+    const activeLabel = $("activeProfileLabel");
+    if (activeLabel) activeLabel.textContent = activeProf ? "— " + activeProf.name : "";
     const box = $("recentList");
     box.replaceChildren();
     const recent = data.recent || [];
@@ -226,7 +327,8 @@
 
   async function refresh() {
     try {
-      const data = await api(API + "/state");
+      const [data, profiles] = await Promise.all([api(API + "/state"), api(API + "/profiles")]);
+      renderProfiles(profiles);
       render(data);
     } catch (err) {
       if (err && (err.status === 401 || err.status === 403)) {
@@ -271,6 +373,12 @@
   function bindEvents() {
     $("btnRefresh").addEventListener("click", refresh);
     $("btnSave").addEventListener("click", saveSettings);
+    const addProfileBtn = $("btnAddProfile");
+    if (addProfileBtn) addProfileBtn.addEventListener("click", addProfile);
+    const newProfileName = $("newProfileName");
+    if (newProfileName) {
+      newProfileName.addEventListener("keydown", (e) => { if (e.key === "Enter") addProfile(); });
+    }
     if ($("btnLicenseActivate")) {
       $("btnLicenseActivate").addEventListener("click", activateLicense);
       $("btnLicenseCheck").addEventListener("click", checkLicense);

@@ -325,3 +325,9 @@ a.btn:hover { filter: brightness(1.08); text-decoration: none; }
 
 .lang-switch { margin-top: 6px; }
 .lang-switch a { color: inherit; }
+
+.profiles-list { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+.profile-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px; border: 1px solid #232a38; border-radius: 10px; }
+.profile-row.active { border-color: #4c6ef5; }
+.profile-row input { flex: 1; min-width: 120px; }
+.profile-flag { font-size: 12px; color: #9aa4b8; min-width: 48px; }

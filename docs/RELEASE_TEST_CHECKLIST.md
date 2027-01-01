@@ -1,6 +1,6 @@
 # Remi OS — checklist za test na pravim uređajima (Windows / RPi / ESP32)
 
-> Cilj: prije nego što se `v0.1.3-preview` (ili sledeći release) proglasi „radi za roditelje“,
+> Cilj: prije nego što se `v0.1.4-preview` (ili sledeći release) proglasi „radi za roditelje“,
 > prođi ovu listu na **stvarnom hardveru**. CI već pokriva build, frozen selftest, API smoke,
 > browser smoke i arm64 runner; ovde su stvari koje CI ne može da vidi (UAC/SmartScreen, pravi
 > zvuk, Wi-Fi/firewall, pravi robot, systemd na RPi-ju).
@@ -10,10 +10,10 @@
 
 ## 0. Priprema (zajedničko)
 
-- [ ] Preuzmi **`v0.1.3-preview`** release (sadrži engleski UI, Pro licencu i robot jezik sr/en/es/de/fr) ili najnovije
+- [ ] Preuzmi **`v0.1.4-preview`** release (sadrži engleski UI, Pro licencu, profile dece i robot jezik sr/en/es/de/fr) ili najnovije
       CI artefakte (`RemiOS-Setup-windows`, `RemiOS-linux-x64`/`-arm64` na Actions runu);
-      sačuvaj `SHA256SUMS.txt`. Stariji `v0.1.2-preview` (nema de/fr) i `v0.1.0-preview`
-      (nema EN UI ni Pro licencu) ne koristi za ovu checklistu.
+      sačuvaj `SHA256SUMS.txt`. Stariji `v0.1.3-preview` (nema profile dece), `v0.1.2-preview`
+      (nema de/fr) i `v0.1.0-preview` (nema EN UI ni Pro licencu) ne koristi za ovu checklistu.
 - [ ] Proveri SHA-256 preuzetih fajlova:
       - Windows: `Get-FileHash .\RemiOS-Setup.exe -Algorithm SHA256`
       - Linux/RPi: `sha256sum RemiOS-linux-x64.tar.gz` / `RemiOS-linux-arm64.tar.gz`
@@ -80,6 +80,22 @@
 ### 1.3 Panel (loopback)
 - [ ] `http://127.0.0.1:8770/panel` — „Today“ pokazuje upotrebu (0 min na startu), limit,
       tiho vreme, poslednji razgovori (prazno), roboti.
+- [ ] **Child profiles** kartica (Core): „Profiles: 1 / 1 · Core (1 profile)“; postoji samo
+      „Child 1“; polje „Child's name“ i „Age“; „Add profile“ je onemogućen (ili javlja 402
+      poruku); hint kaže da Pro daje do 4 profila.
+- [ ] Izmeni ime/uzrast prvog profila → „Save“ → reload → ostaje; „Use“ nije aktivan dok je
+      profil već aktivan.
+- [ ] Sa Pro test ključem (licenca aktivna): limit je 4; dodaj 2–3 profila (npr. Mila, Luka);
+      izaberi Luka kao aktivan → u „Recent conversations“ piše „— Luka“ i vide se samo Lukini
+      razgovori; vrati Mila → vide se Milini; robot u `/sim` koristi memoriju aktivnog deteta
+      (npr. ime).
+- [ ] Obriši profil (npr. Luka) → nestaje iz liste, njegovi razgovori se brišu; poslednji profil
+      se ne može obrisati (dugme disabled / poruka).
+- [ ] Sa telefona (`/companion?token=...`): ista kartica radi (dodavanje/izbor/izmena/brisanje)
+      i vidi se ograničenje 1/4 prema licenci na računaru.
+- [ ] Stara instalacija sa `data/memory.json`: posle nadogradnje prvi profil preuzima ime/uzrast/
+      memoriju, `memory.json` nestaje, razgovori bez `profile` polja se prikazuju pod prvim
+      profilom.
 - [ ] Promeni dnevni limit (npr. 15 min) i tiho vreme → „Save“ → reload → vrednosti ostaju.
 - [ ] „Show“ token i „Copy“ rade; language link u footeru menja na srpski i nazad.
 - [ ] „Remi OS Pro license“ kartica: status „No license key (Core is free and open source).“;

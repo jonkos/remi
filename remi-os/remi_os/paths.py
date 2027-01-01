@@ -73,7 +73,12 @@ class AppPaths:
 
     @property
     def memory_file(self) -> Path:
+        # Legacy (migrira se u profiles.json pri prvom ucitavanju profila).
         return self.data_dir / "memory.json"
+
+    @property
+    def profiles_file(self) -> Path:
+        return self.data_dir / "profiles.json"
 
     @property
     def parental_file(self) -> Path:

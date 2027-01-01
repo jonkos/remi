@@ -6,7 +6,7 @@ Remi OS is the local "brain" for the Remi robot: speech-to-text (faster-whisper)
 simulator (`/sim`). Everything runs on your own computer — no account, no cloud.
 
 Prebuilt packages are attached to the GitHub Release
-[`v0.1.3-preview`](https://github.com/jonkos/remi/releases/tag/v0.1.3-preview)
+[`v0.1.4-preview`](https://github.com/jonkos/remi/releases/tag/v0.1.4-preview)
 (`SHA256SUMS.txt` is there too). This is an early preview (v0.1); APIs and packages may change.
 
 ## Requirements
@@ -21,7 +21,7 @@ Prebuilt packages are attached to the GitHub Release
 ## Windows 10/11
 
 1. Download
-   [`RemiOS-Setup.exe`](https://github.com/jonkos/remi/releases/download/v0.1.3-preview/RemiOS-Setup.exe)
+   [`RemiOS-Setup.exe`](https://github.com/jonkos/remi/releases/download/v0.1.4-preview/RemiOS-Setup.exe)
    (~229 MB).
 2. Run it. The installer is not code-signed yet, so Windows SmartScreen may show
    "Windows protected your PC": click **More info → Run anyway**. Accept the UAC prompt — the
@@ -47,7 +47,7 @@ authenticate with the server token.
 ## Linux x64
 
 1. Download
-   [`RemiOS-linux-x64.tar.gz`](https://github.com/jonkos/remi/releases/download/v0.1.3-preview/RemiOS-linux-x64.tar.gz)
+   [`RemiOS-linux-x64.tar.gz`](https://github.com/jonkos/remi/releases/download/v0.1.4-preview/RemiOS-linux-x64.tar.gz)
    (~346 MB).
 2. Extract and run (no Python needed):
 
@@ -71,7 +71,7 @@ systems or installing from source: `bash remi-os/installer/linux-rpi/install.sh`
 ## Raspberry Pi 4/5 (64-bit)
 
 1. Use **64-bit Raspberry Pi OS Trixie** (or newer) on a Pi 4/5 with 4+ GB RAM. Download
-   [`RemiOS-linux-arm64.tar.gz`](https://github.com/jonkos/remi/releases/download/v0.1.3-preview/RemiOS-linux-arm64.tar.gz)
+   [`RemiOS-linux-arm64.tar.gz`](https://github.com/jonkos/remi/releases/download/v0.1.4-preview/RemiOS-linux-arm64.tar.gz)
    (~300 MB).
 2. On the Pi:
 

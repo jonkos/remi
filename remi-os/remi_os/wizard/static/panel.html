@@ -37,6 +37,27 @@
     <p id="limitText" class="muted"></p>
   </section>
 
+  <section class="card" id="profilesCard">
+    <h2>Profili dece</h2>
+    <p class="muted small">Svako dete ima svoju memoriju i poslednje razgovore. Aktivan profil se menja odmah — robot koristi memoriju izabranog deteta. Core podržava 1 profil; Pro (Family) do 4.</p>
+    <p id="profilesSummary" class="small" aria-live="polite"></p>
+    <div id="profilesList" class="profiles-list"></div>
+    <p id="profilesProHint" class="muted small" hidden>Core podržava 1 profil. Za više dece (do 4) aktiviraj Remi OS Pro licencu.</p>
+    <div class="fields-row">
+      <div>
+        <label for="newProfileName">Ime deteta</label>
+        <input id="newProfileName" type="text" maxlength="40" autocomplete="off">
+      </div>
+      <div>
+        <label for="newProfileAge">Uzrast (opciono)</label>
+        <input id="newProfileAge" type="text" maxlength="20" autocomplete="off">
+      </div>
+    </div>
+    <div class="row">
+      <button type="button" id="btnAddProfile" class="btn primary">Dodaj profil</button>
+    </div>
+  </section>
+
   <section class="card">
     <h2>Roditeljska podešavanja</h2>
     <div class="fields-row">
@@ -61,7 +82,7 @@
   </section>
 
   <section class="card">
-    <h2>Poslednji razgovori</h2>
+    <h2>Poslednji razgovori <span id="activeProfileLabel" class="muted small"></span></h2>
     <p class="muted small">Ovi podaci ostaju samo na ovom računaru. Prikazana su poslednja pitanja i odgovori iz današnjeg dana.</p>
     <div id="recentList" class="scroll-box" aria-live="polite"></div>
   </section>

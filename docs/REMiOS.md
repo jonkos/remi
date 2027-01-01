@@ -60,7 +60,8 @@ RemiOS/
 ├── logs/
 │   ├── conversations.jsonl  # razgovori (lokalno, 0600)
 │   └── remi-os.log
-├── persona/remi.md          # system prompt (podrazumevani se kopira iz paketa)
+├── persona/remi.md          # system prompt (podrazumevani se kopira iz paketa; + remi.en/es/de/fr.md)
+├── data/profiles.json       # profili dece (memorija, aktivan profil; chmod 600)
 ├── models/                  # GGUF modeli (download kroz wizard)
 ├── voices/piper/            # Piper glas (.onnx + .json)
 └── cache/                   # TTS keš, whisper modeli
@@ -194,7 +195,9 @@ Port `server/remi_server.py` u `remi_os.engine` sa istim protokolom i ponašanje
 - `POST /api/setup/complete` → `{ok}`
 - `GET /api/setup/qr.svg?data=...` → QR (SVG) za uparivanje
 
-Roditeljski panel (loopback): `GET /api/parental/state`, `POST /api/parental/settings`.
+Roditeljski panel (loopback): `GET /api/parental/state`, `POST /api/parental/settings`,
+`GET /api/parental/profiles`, `POST /api/parental/profiles`, `/profiles/select`, `/profiles/update`,
+`/profiles/delete` (companion ekvivalenti pod `/api/companion/*`, token).
 
 ## Instalater (Windows)
 
@@ -303,7 +306,7 @@ pytest -q
 - ✅ Firmware: NVS `remicfg` + portal polja (host/port/token) + prefill link; `pio run`
   prolazi za `remi185` i `remi185_ota`.
 - ✅ Legacy `server/remi_server.py`: ispravljen wake protokol da prihvata i `{"cmd":...}`.
-- ✅ Testovi: `pytest` u `remi-os/` (166 test: config, hardver/katalog, downloader,
+- ✅ Testovi: `pytest` u `remi-os/` (177 test: config, hardver/katalog, downloader,
   manager, wizard/panel API + LAN guard, `/v1` proxy + streaming/SSE i `GET /v1/models`,
   OpenAI Audio API (transcriptions/speech, token, LAN, mp3), `/ws` + tekstualni `ask`,
   engine `process_text` (bez STT-a, prazan tekst, roditeljski blok), simulacija robota
@@ -325,7 +328,7 @@ pytest -q
   app-u prolazi (faster-whisper, ctranslate2, onnxruntime, piper-tts, zeroconf, Piper sinteza);
   frozen WS e2e (STT tiny → realan 35B LLM → Piper TTS → audio) prolazi; log se piše u
   `<podaci>/logs/remi-os.log`. Windows/Inno faza je verifikovana u GitHub Actions CI-ju (dole).
-- ✅ GitHub Actions CI (`.github/workflows/ci.yml`): Linux testovi (166) + provera aarch64
+- ✅ GitHub Actions CI (`.github/workflows/ci.yml`): Linux testovi (177) + provera aarch64
   wheel-a za RPi (Python 3.11) + `install.sh --no-systemd` test (venv/paket/CLI/unit fajl) +
   headless **browser smoke** (Linux; wizard + companion + simulator `/sim`) + **`ios-swift`**
   (`swift test` na macOS runneru za `ios/RemiCompanionKit`) + **`test-linux-arm64`** (pravi arm64 runner: pytest,
@@ -405,6 +408,17 @@ pytest -q
   provereno: svi glasovi (en/es/de/fr preuzeti kroz API; sr lokalni) + `test-tts` WAV; nemački
   `de_DE-thorsten-high` i francuski `fr_FR-siwis-medium` su provereni i Whisper transkripcijom
   (medium model): nemački „Roboterfreund“ i francuski „Rémi, ton ami robot“ se prepoznaju tačno.
+- ✅ Profili dece (prva Pro funkcija): `remi_os/profiles.py` (`ProfileStore`, `data/profiles.json`
+  chmod 600, atomski upis; stari `memory.json` se migrira u prvi profil i uklanja). Core: 1 profil;
+  Family Pro: do 4 (limit se proverava pri kreiranju; postojeći profili ostaju i posle isteka
+  licence, samo se novi ne mogu dodavati). Svaki profil ima ime, uzrast, memoriju (interesi,
+  činjenice, poslednja priča) i svoju istoriju razgovora (`conversations.jsonl` dobija `profile`
+  polje; brisanje profila briše i njegove razgovore). `system_prompt`/`memory_update`/`log_turn`/
+  `recent_questions` rade po aktivnom profilu. Panel (i companion sa telefona) ima karticu
+  „Profili dece“ (lista, izbor aktivnog, izmena imena/uzrasta, dodavanje, brisanje) + API
+  `GET/POST /api/parental/profiles`, `/profiles/select|update|delete` i isto pod
+  `/api/companion/*` (token). Testovi: `tests/test_profiles.py` (store, migracija, limiti,
+  engine prompt/istorija po profilu, API Core/Pro gating, companion token/LAN, purge istorije).
 - ✅ Checklist za stvarni hardver: `docs/RELEASE_TEST_CHECKLIST.md` (Windows GUI/UAC/SmartScreen,
   LAN robot kroz firewall, Linux, RPi Trixie + Bookworm fallback, ESP32 flešovanje, release gate,
   issue šablon).

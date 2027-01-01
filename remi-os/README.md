@@ -31,6 +31,9 @@ Arhitektura: [`../docs/REMiOS.md`](../docs/REMiOS.md) · platforme/hardver/iOS:
   bez robota za isprobavanje i testiranje (profil „Računar kao robot“ / „Telefon kao lice“).
 - **Setup wizard** u browseru (`/setup`) i **roditeljski panel** (`/panel`): dnevni limit,
   tiho vreme, statistika, poslednji razgovori, uparivanje robota (QR + token).
+- **Profili dece** (Core: 1, Family Pro: do 4): ime, uzrast, memorija i poslednji razgovori po
+  detetu; aktivan profil se bira u panelu/telefonu i određuje šta robot pamti i govori. Stari
+  `memory.json` se automatski migrira u prvi profil.
 - **Jezik UI-a (EN/SR)**: podrazumevano engleski (`config.json` → `language: "en"`), srpski
   ostaje dostupan (`language: "sr"` ili `?lang=sr` / header `X-Remi-Lang`). EN stranice
   (`*.en.html`/`*.en.js`) generiše `scripts/build_ui_en.py`; izvor je srpski.
@@ -83,8 +86,9 @@ Podrazumevano: server sluša `0.0.0.0:8770` (robot sa LAN-a), LLM `builtin` na
 ```
 
 Lokacija podataka: Windows `%LOCALAPPDATA%\RemiOS`, Linux `~/.local/share/remi-os`
-(override: `REMI_OS_HOME`). Sadržaj: `config.json`, `data/` (memorija, upotreba), `logs/`,
-`models/` (GGUF), `voices/piper/`, `persona/remi.md`, `cache/whisper/`.
+(override: `REMI_OS_HOME`). Sadržaj: `config.json`, `data/` (`profiles.json` — profili dece i
+memorija, upotreba, licenca), `logs/`, `models/` (GGUF), `voices/piper/`, `persona/remi*.md`,
+`cache/whisper/`.
 
 ## Katalog modela (builtin)
 
@@ -264,7 +268,7 @@ UI stranice, sinhronizacija EN fajlova, EN/SR robot profili i katalog, manifest)
 jezik robota (`tests/test_robot_language.py`: sr/en/es config + sinhronizacija, wake reči,
 persone/memorija, TTS keš po jeziku, katalog i download glasa preko lažnog HTTP servera, API
 tokovi, manifest glasova) i realna Piper sinteza (ako je glas dostupan na mašini).
-Trenutno: 166 testova.
+Trenutno: 177 testova.
 
 iOS Swift paket se testira odvojeno (macOS/Xcode): `cd ../ios/RemiCompanionKit && swift test`
 (CI job `ios-swift`).

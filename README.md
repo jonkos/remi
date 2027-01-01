@@ -16,7 +16,7 @@
 >
 > **Install:** [`docs/INSTALL.md`](docs/INSTALL.md) (English) — step-by-step setup for Windows,
 > Linux and Raspberry Pi. Prebuilt packages are in GitHub Release
-> [`v0.1.3-preview`](https://github.com/jonkos/remi/releases/tag/v0.1.3-preview).
+> [`v0.1.4-preview`](https://github.com/jonkos/remi/releases/tag/v0.1.4-preview).
 
 ## Repository layout
 
@@ -62,6 +62,10 @@ pytest -q                                  # tests
   English and Spanish voices; the German (`de_DE-thorsten-high`) and French (`fr_FR-siwis-medium`)
   voices, like any missing voice in a plain Python/venv install, are downloaded by the wizard when
   selected. CLI output is still Serbian.
+- **Child profiles:** each child has their own memory and recent conversations; the active
+  profile is selected in the parent panel (desktop or phone). Core supports **1 profile**;
+  **Family Pro** supports up to **4**. Existing `memory.json` data is migrated into the first
+  profile automatically, and deleting a profile removes its locally stored conversations.
 - The web UI is a PWA (`manifest.webmanifest` + icons). The wizard shows a QR for the **parent
   panel on a phone**: `/companion?token=...` (Safari/Chrome on the same Wi-Fi, add to home
   screen); its LAN API `/api/companion/*` is token-protected, while `/setup`, `/panel` and

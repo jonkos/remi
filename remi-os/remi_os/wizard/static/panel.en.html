@@ -37,6 +37,27 @@
     <p id="limitText" class="muted"></p>
   </section>
 
+  <section class="card" id="profilesCard">
+    <h2>Child profiles</h2>
+    <p class="muted small">Each child has their own memory and recent conversations. The active profile takes effect immediately — the robot uses the selected child's memory. Core supports 1 profile; Pro (Family) up to 4.</p>
+    <p id="profilesSummary" class="small" aria-live="polite"></p>
+    <div id="profilesList" class="profiles-list"></div>
+    <p id="profilesProHint" class="muted small" hidden>Core supports 1 profile. Activate a Remi OS Pro license to add up to 4 children.</p>
+    <div class="fields-row">
+      <div>
+        <label for="newProfileName">Child's name</label>
+        <input id="newProfileName" type="text" maxlength="40" autocomplete="off">
+      </div>
+      <div>
+        <label for="newProfileAge">Age (optional)</label>
+        <input id="newProfileAge" type="text" maxlength="20" autocomplete="off">
+      </div>
+    </div>
+    <div class="row">
+      <button type="button" id="btnAddProfile" class="btn primary">Add profile</button>
+    </div>
+  </section>
+
   <section class="card">
     <h2>Parental settings</h2>
     <div class="fields-row">
@@ -61,7 +82,7 @@
   </section>
 
   <section class="card">
-    <h2>Recent conversations</h2>
+    <h2>Recent conversations <span id="activeProfileLabel" class="muted small"></span></h2>
     <p class="muted small">This data stays on this computer only. The latest questions and answers from today are shown.</p>
     <div id="recentList" class="scroll-box" aria-live="polite"></div>
   </section>

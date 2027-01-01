@@ -179,6 +179,14 @@ HTML_EN: dict[str, str] = {
         "You get the key on the purchase confirmation and by email (Creem); if you lose it, look it up in the Creem customer portal.",
     "Osveži": "Refresh",
     "Podešavanja (setup)": "Setup",
+    "Profili dece": "Child profiles",
+    "Svako dete ima svoju memoriju i poslednje razgovore. Aktivan profil se menja odmah — robot koristi memoriju izabranog deteta. Core podržava 1 profil; Pro (Family) do 4.":
+        "Each child has their own memory and recent conversations. The active profile takes effect immediately — the robot uses the selected child's memory. Core supports 1 profile; Pro (Family) up to 4.",
+    "Core podržava 1 profil. Za više dece (do 4) aktiviraj Remi OS Pro licencu.":
+        "Core supports 1 profile. Activate a Remi OS Pro license to add up to 4 children.",
+    "Ime deteta": "Child's name",
+    "Uzrast (opciono)": "Age (optional)",
+    "Dodaj profil": "Add profile",
     "Remi OS — lokalni mozak za robotskog druga.":
         "Remi OS — a local brain for a robot companion.",
 
@@ -344,6 +352,26 @@ JS_EN: dict[str, str] = {
     "Ne mogu da osvežim podatke: ": "Cannot refresh data: ",
     "Limit mora biti između 0 i 1440 minuta.":
         "The limit must be between 0 and 1440 minutes.",
+    "Profila: ": "Profiles: ",
+    "Pro licenca je aktivna": "Pro license active",
+    "Core (1 profil)": "Core (1 profile)",
+    "Core podržava 1 profil. Za više dece (do 4) aktiviraj Remi OS Pro licencu.":
+        "Core supports 1 profile. Activate a Remi OS Pro license to add up to 4 children.",
+    "Aktivan": "Active",
+    "Koristi": "Use",
+    "Sačuvaj": "Save",
+    "Obriši": "Delete",
+    "Ime deteta": "Child's name",
+    "Ime": "Name",
+    "Uzrast": "Age",
+    "Profil je izabran.": "Profile selected.",
+    "Profil je sačuvan.": "Profile saved.",
+    "Profil je obrisan.": "Profile deleted.",
+    "Profil je dodat.": "Profile added.",
+    "Unesi ime deteta.": "Enter the child's name.",
+    "Obrisati profil „": "Delete profile “",
+    "“? Memorija i razgovori ovog deteta biće uklonjeni.":
+        "”? This child's memory and conversations will be removed.",
     "Čuvam…": "Saving…",
     "Sačuvano.": "Saved.",
     "Podešavanja su na računaru": "Setup is on the computer",

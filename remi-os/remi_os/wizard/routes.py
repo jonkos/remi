@@ -25,6 +25,7 @@ from ..hardware import detect_hardware
 from ..license import LicenseError
 from ..llm.catalog import MODELS, recommended_ids
 from ..paths import AppPaths
+from ..profiles import FREE_PROFILE_LIMIT, PRO_PROFILE_LIMIT, ProfileError
 from ..robot_language import (
     ROBOT_LANGUAGES,
     get_robot_language,
@@ -367,6 +368,78 @@ def build_router(runtime) -> APIRouter:
         except Exception as exc:  # noqa: BLE001
             raise HTTPException(status_code=500, detail=tr(f"QR greska: {exc}", f"QR error: {exc}")) from exc
 
+    # ------------------------------------------------------------------ profili dece
+    def _profile_payload() -> dict:
+        store = runtime.engine.profiles
+        pro = bool(runtime.license.is_pro())
+        limit = PRO_PROFILE_LIMIT if pro else FREE_PROFILE_LIMIT
+        items = [
+            {
+                "id": p["id"],
+                "name": p["name"],
+                "age": p.get("age", ""),
+                "created_at": p.get("created_at", ""),
+            }
+            for p in store.list_profiles()
+        ]
+        return {
+            "ok": True,
+            "active_id": store.active_id(),
+            "limit": limit,
+            "pro": pro,
+            "items": items,
+        }
+
+    async def _json_object(request: Request) -> dict:
+        try:
+            payload = await request.json()
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(status_code=400, detail=tr("Neispravan JSON.", "Invalid JSON.")) from exc
+        if not isinstance(payload, dict):
+            raise HTTPException(status_code=400, detail=tr("Telo zahteva mora biti objekat.", "The request body must be an object."))
+        return payload
+
+    async def _profiles_create(request: Request) -> dict:
+        payload = await _json_object(request)
+        try:
+            created = runtime.engine.profiles.create(
+                payload.get("name"), payload.get("age", ""),
+                pro=bool(runtime.license.is_pro()),
+            )
+        except ProfileError as exc:
+            raise HTTPException(status_code=exc.code, detail=str(exc)) from exc
+        out = _profile_payload()
+        out["profile"] = {"id": created["id"], "name": created["name"], "age": created.get("age", "")}
+        return out
+
+    async def _profiles_select(request: Request) -> dict:
+        payload = await _json_object(request)
+        try:
+            runtime.engine.profiles.select(str(payload.get("id") or ""))
+        except ProfileError as exc:
+            raise HTTPException(status_code=exc.code, detail=str(exc)) from exc
+        return _profile_payload()
+
+    async def _profiles_update(request: Request) -> dict:
+        payload = await _json_object(request)
+        name = payload.get("name") if "name" in payload else None
+        age = payload.get("age") if "age" in payload else None
+        try:
+            runtime.engine.profiles.update(str(payload.get("id") or ""), name=name, age=age)
+        except ProfileError as exc:
+            raise HTTPException(status_code=exc.code, detail=str(exc)) from exc
+        return _profile_payload()
+
+    async def _profiles_delete(request: Request) -> dict:
+        payload = await _json_object(request)
+        pid = str(payload.get("id") or "")
+        try:
+            runtime.engine.profiles.delete(pid)
+        except ProfileError as exc:
+            raise HTTPException(status_code=exc.code, detail=str(exc)) from exc
+        runtime.engine.purge_profile_history(pid)
+        return _profile_payload()
+
     # ------------------------------------------------------------------ panel
     def _parental_payload() -> dict:
         cfg = runtime.config
@@ -434,6 +507,52 @@ def build_router(runtime) -> APIRouter:
     async def companion_settings(request: Request):
         _require_companion(request)
         return await _apply_parental_patch(request)
+
+    # Profili dece: loopback (/api/parental/*) i companion telefon (/api/companion/*, token)
+    @router.get("/api/parental/profiles")
+    async def parental_profiles():
+        return _profile_payload()
+
+    @router.post("/api/parental/profiles")
+    async def parental_profiles_create(request: Request):
+        return await _profiles_create(request)
+
+    @router.post("/api/parental/profiles/select")
+    async def parental_profiles_select(request: Request):
+        return await _profiles_select(request)
+
+    @router.post("/api/parental/profiles/update")
+    async def parental_profiles_update(request: Request):
+        return await _profiles_update(request)
+
+    @router.post("/api/parental/profiles/delete")
+    async def parental_profiles_delete(request: Request):
+        return await _profiles_delete(request)
+
+    @router.get("/api/companion/profiles")
+    async def companion_profiles(request: Request):
+        _require_companion(request)
+        return _profile_payload()
+
+    @router.post("/api/companion/profiles")
+    async def companion_profiles_create(request: Request):
+        _require_companion(request)
+        return await _profiles_create(request)
+
+    @router.post("/api/companion/profiles/select")
+    async def companion_profiles_select(request: Request):
+        _require_companion(request)
+        return await _profiles_select(request)
+
+    @router.post("/api/companion/profiles/update")
+    async def companion_profiles_update(request: Request):
+        _require_companion(request)
+        return await _profiles_update(request)
+
+    @router.post("/api/companion/profiles/delete")
+    async def companion_profiles_delete(request: Request):
+        _require_companion(request)
+        return await _profiles_delete(request)
 
     # ------------------------------------------------ Pro licenca (Creem; samo loopback)
     @router.get("/api/license")

@@ -147,6 +147,25 @@ Sve implementacije moraju da poštuju ovo; robot profili i model katalog su poda
   proizvod), `REMI_CREEM_API` (default `https://api.creem.io`; test `https://test-api.creem.io`),
   `REMI_LICENSE_INSTANCE_NAME` (default hostname).
 
+## 4.2.1 Profili dece (Core: 1, Family Pro: do 4)
+
+- `profiles.json` u `<podaci>/data/` (chmod 600) čuva listu profila i `active_id`. Svaki profil:
+  `id, name, child_name, age, interests, facts, last_story, created_at`. Stari `memory.json` se
+  migrira u profil `default` i uklanja.
+- API (loopback `/api/parental/*`, companion token `/api/companion/*`):
+  - `GET  .../profiles` → `{ok, active_id, limit, pro, items:[{id,name,age,created_at}]}`
+  - `POST .../profiles` `{name, age?}` → novi profil; ako je dostignut limit → **402** sa porukom
+    (Core limit 1, Pro limit 4); ime je obavezno (max 40), uzrast max 20
+  - `POST .../profiles/select` `{id}` → menja aktivan profil
+  - `POST .../profiles/update` `{id, name?, age?}` → izmena
+  - `POST .../profiles/delete` `{id}` → briše profil (najmanje jedan mora ostati) i njegove
+    razgovore iz `conversations.jsonl`
+- Aktivan profil određuje `system_prompt` (memorija), `memory_update` (upis u profil) i
+  `recent_questions`/`GET .../state.recent`; `conversations.jsonl` zapisi imaju `profile` polje
+  (stari zapisi bez polja se tretiraju kao `default`).
+- Pro status se čita iz licence (`is_pro()`); ako licenca istekne, postojeći profili ostaju
+  upotrebljivi, ali dodavanje novih je blokirano dok je broj ≥ limit.
+
 ## 4.3 Jezik UI-a (en/sr)
 
 - `config.json` → `language` (default `en`); po zahtevu se menja sa `?lang=en|sr` ili header-om

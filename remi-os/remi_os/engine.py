@@ -20,6 +20,7 @@ from pathlib import Path
 from openai import AsyncOpenAI, OpenAI
 
 from .paths import AppPaths, package_dir
+from .profiles import ProfileStore
 from .robot_language import (
     ALL_WAKE_GREETINGS,
     ALL_WAKE_PREFIXES,
@@ -108,6 +109,7 @@ class RemiEngine:
         self.llm = llm
         self.stt = STT(config, paths)
         self.tts = TTS(config, paths)
+        self.profiles = ProfileStore(paths)
         self._sync_client: OpenAI | None = None
         self._sync_key: tuple[str, str] | None = None
         self._async_client: AsyncOpenAI | None = None
@@ -155,24 +157,20 @@ class RemiEngine:
             return packaged
         return package_dir() / "persona" / "remi.md"
 
-    def load_memory(self) -> dict:
-        try:
-            return json.loads(self.paths.memory_file.read_text(encoding="utf-8"))
-        except Exception:  # noqa: BLE001
-            return {}
+    def load_memory(self, profile_id: str | None = None) -> dict:
+        return self.profiles.memory(profile_id)
 
-    def save_memory(self, mem: dict) -> None:
-        self.paths.memory_file.parent.mkdir(parents=True, exist_ok=True)
-        self.paths.memory_file.write_text(json.dumps(mem, ensure_ascii=False, indent=2), encoding="utf-8")
+    def save_memory(self, mem: dict, profile_id: str | None = None) -> None:
+        self.profiles.set_memory(mem, profile_id)
 
-    def system_prompt(self) -> str:
+    def system_prompt(self, profile_id: str | None = None) -> str:
         info = self.language_info()
         labels = info["memory"]
         try:
             base = self._persona_path().read_text(encoding="utf-8").strip()
         except OSError:
             base = info["fallback_persona"]
-        mem = self.load_memory()
+        mem = self.load_memory(profile_id)
         extra = []
         if mem.get("child_name"):
             extra.append(labels["name"].format(v=mem["child_name"]))
@@ -193,6 +191,7 @@ class RemiEngine:
         try:
             llm_cfg = self.config.llm
             info = self.language_info()
+            profile_id = self.profiles.active_id()
             resp = self._sync_llm().chat.completions.create(
                 model=llm_cfg.model,
                 messages=[{"role": "system", "content": info["memory_extract_prompt"]},
@@ -208,7 +207,7 @@ class RemiEngine:
             if not m:
                 return
             data = json.loads(m.group(0))
-            mem = self.load_memory()
+            mem = self.load_memory(profile_id)
             changed = False
             for k in ("child_name", "age"):
                 v = data.get(k)
@@ -229,7 +228,7 @@ class RemiEngine:
                 mem["last_story"] = st.strip()[:500]
                 changed = True
             if changed:
-                self.save_memory(mem)
+                self.save_memory(mem, profile_id)
                 print("[mem] azurirano:", json.dumps(mem, ensure_ascii=False)[:200])
         except Exception as exc:  # noqa: BLE001
             print("[mem] greska:", repr(exc)[:160])
@@ -290,16 +289,19 @@ class RemiEngine:
             return "limit"
         return None
 
-    def recent_questions(self, n: int = 10) -> list[dict]:
+    def recent_questions(self, n: int = 10, profile_id: str | None = None) -> list[dict]:
         out: list[dict] = []
+        pid = profile_id or self.profiles.active_id()
         try:
-            lines = self.paths.conversations_log.read_text(encoding="utf-8", errors="ignore").splitlines()[-300:]
+            lines = self.paths.conversations_log.read_text(encoding="utf-8", errors="ignore").splitlines()[-1000:]
         except Exception:  # noqa: BLE001
             return out
         today = datetime.now().astimezone().date()
         for ln in lines:
             try:
                 rec = json.loads(ln)
+                if str(rec.get("profile") or "default") != pid:
+                    continue
                 ts = datetime.fromisoformat(rec["ts"]).astimezone().date()
                 if ts == today:
                     out.append({"ts": rec["ts"], "user": rec.get("user", ""), "assistant": rec.get("assistant", "")})
@@ -307,10 +309,15 @@ class RemiEngine:
                 continue
         return out[-n:]
 
-    def log_turn(self, user_text: str, answer: str) -> None:
+    def log_turn(self, user_text: str, answer: str, profile_id: str | None = None) -> None:
         try:
             self.paths.conversations_log.parent.mkdir(parents=True, exist_ok=True)
-            rec = {"ts": datetime.now(timezone.utc).isoformat(), "user": user_text, "assistant": answer}
+            rec = {
+                "ts": datetime.now(timezone.utc).isoformat(),
+                "user": user_text,
+                "assistant": answer,
+                "profile": profile_id or self.profiles.active_id(),
+            }
             with self.paths.conversations_log.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(rec, ensure_ascii=False) + "\n")
             try:
@@ -319,6 +326,32 @@ class RemiEngine:
                 pass
         except Exception as exc:  # noqa: BLE001
             print("[log] greska:", repr(exc)[:160])
+
+    def purge_profile_history(self, profile_id: str) -> None:
+        """Obrisi razgovore jednog profila iz lokalnog conversations.jsonl."""
+        path = self.paths.conversations_log
+        try:
+            if not path.exists():
+                return
+            lines = path.read_text(encoding="utf-8", errors="ignore").splitlines()
+            kept = []
+            for ln in lines:
+                try:
+                    rec = json.loads(ln)
+                except Exception:  # noqa: BLE001
+                    kept.append(ln)
+                    continue
+                if not isinstance(rec, dict) or str(rec.get("profile") or "default") != profile_id:
+                    kept.append(ln)
+            tmp = path.with_name(path.name + ".tmp")
+            tmp.write_text(("\n".join(kept) + "\n") if kept else "", encoding="utf-8")
+            os.replace(tmp, path)
+            try:
+                os.chmod(path, 0o600)
+            except OSError:
+                pass
+        except OSError:
+            pass
 
     # ------------------------------------------------------------------ audio streaming
     async def stream_pcm(self, ws, pcm: bytes, t0: float, sent_ms: float,
@@ -373,7 +406,8 @@ class RemiEngine:
     async def run_streaming_answer(self, ws, text: str, history: list):
         """LLM stream -> TTS po recenici -> audio chunkovi. Vraca (spoken, broj_pokreta, emote)."""
         llm_cfg = self.config.llm
-        msgs = [{"role": "system", "content": self.system_prompt()}] + history[-20:] + [
+        profile_id = self.profiles.active_id()
+        msgs = [{"role": "system", "content": self.system_prompt(profile_id)}] + history[-20:] + [
             {"role": "user", "content": text}
         ]
         history.append({"role": "user", "content": text})
@@ -458,7 +492,7 @@ class RemiEngine:
                 await ws.send_json({"cmd": "say", "text": spoken, "emote": emote or "neutral",
                                     "speaking_ms": max(1600, min(12000, len(spoken) * 55))})
             history.append({"role": "assistant", "content": spoken})
-            self.log_turn(text, spoken)
+            self.log_turn(text, spoken, profile_id)
             for d, ms in moves:
                 await ws.send_json({"cmd": "move", "dir": d, "ms": ms})
             return spoken, len(moves), emote
