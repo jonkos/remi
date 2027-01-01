@@ -16,7 +16,7 @@
 >
 > **Install:** [`docs/INSTALL.md`](docs/INSTALL.md) (English) — step-by-step setup for Windows,
 > Linux and Raspberry Pi. Prebuilt packages are in GitHub Release
-> [`v0.1.1-preview`](https://github.com/jonkos/remi/releases/tag/v0.1.1-preview).
+> [`v0.1.2-preview`](https://github.com/jonkos/remi/releases/tag/v0.1.2-preview).
 
 ## Repository layout
 
@@ -54,8 +54,12 @@ pytest -q                                  # tests
   brain and voice, and shows a QR code to pair the robot.
 - The web UI defaults to **English**; Serbian is available via `config.json`
   (`"language": "sr"`) or `?lang=sr` (the footer of the wizard and panel has an English/Srpski
-  switch). The robot's voice, persona and STT language are still Serbian in this preview; CLI
-  output is Serbian as well.
+  switch).
+- The **robot language** is separate and chosen in the wizard (step 4): **English** (default for
+  new setups), **Spanish** or **Serbian**. It sets the persona, Piper voice, speech-recognition
+  language and wake word (`Hey Remi` / `Hola Remi` / `Hej Remi`), and test prompts/memory follow
+  it. The packages include all three voices (Serbian, English, Spanish); in a plain Python/venv
+  install the wizard downloads a missing voice. CLI output is still Serbian.
 - The web UI is a PWA (`manifest.webmanifest` + icons). The wizard shows a QR for the **parent
   panel on a phone**: `/companion?token=...` (Safari/Chrome on the same Wi-Fi, add to home
   screen); its LAN API `/api/companion/*` is token-protected, while `/setup`, `/panel` and
@@ -76,8 +80,8 @@ powershell -ExecutionPolicy Bypass -File remi-os\installer\windows\build.ps1
 
 `build.ps1` creates a venv, installs the package with STT/TTS extras + PyInstaller, downloads
 pinned external tools (`remi-os/packaging/manifest.json`), runs PyInstaller (onedir), copies
-`llama-server` + `ffmpeg` into `dist\RemiOS\bin\` and the Piper voice into
-`dist\RemiOS\voices\piper\`, then builds the Inno Setup installer (Start-menu/desktop shortcuts,
+`llama-server` + `ffmpeg` into `dist\RemiOS\bin\` and the Piper voices (Serbian, English,
+Spanish) into `dist\RemiOS\voices\piper\`, then builds the Inno Setup installer (Start-menu/desktop shortcuts,
 optional autostart, firewall rule for TCP 8770). The Windows installer is built and smoke-tested in CI
 (GitHub Actions `windows-latest`): the frozen `RemiOS.exe selftest` passes (STT/TTS modules,
 bundled `ffmpeg.exe`/`llama-server.exe`, Piper TTS synthesis), the installer is uploaded as
@@ -111,8 +115,8 @@ bash remi-os/installer/linux/build.sh   # on x64 or arm64 Linux
 # -> remi-os/dist-installer/RemiOS-linux-x64.tar.gz or RemiOS-linux-arm64.tar.gz
 ```
 
-The tarball bundles the PyInstaller app, `llama-server` + libraries, `ffmpeg`, the Serbian
-Piper voice and `install-service.sh` (systemd user service). Extract it and run
+The tarball bundles the PyInstaller app, `llama-server` + libraries, `ffmpeg`, the Serbian,
+English and Spanish Piper voices and `install-service.sh` (systemd user service). Extract it and run
 `./RemiOS/RemiOS selftest`, `./RemiOS/RemiOS serve --host 0.0.0.0 --no-browser` or
 `./RemiOS/install-service.sh`. glibc requirements: x64 ≥ 2.34 (Debian 12 / Ubuntu 22.04+),
 arm64 ≥ 2.38 (Raspberry Pi OS Trixie / Ubuntu 24.04+). CI builds and smoke-tests both tarballs

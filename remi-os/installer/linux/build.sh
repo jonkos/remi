@@ -89,14 +89,15 @@ else
   exit 1
 fi
 
-VOICE="$ASSETS/voices/piper/sr_RS-serbski_institut-medium.onnx"
-if [ -f "$VOICE" ]; then
-  cp -a "$ASSETS/voices/piper/." "$DIST_APP/voices/piper/"
-  echo "Piper glas -> voices/piper/"
-else
-  echo "GRESKA: nema $VOICE (pokreni fetch_assets.py)" >&2
-  exit 1
-fi
+VOICES="sr_RS-serbski_institut-medium en_US-amy-medium es_ES-davefx-medium"
+for V in $VOICES; do
+  if [ ! -f "$ASSETS/voices/piper/$V.onnx" ]; then
+    echo "GRESKA: nema $ASSETS/voices/piper/$V.onnx (pokreni fetch_assets.py)" >&2
+    exit 1
+  fi
+done
+cp -a "$ASSETS/voices/piper/." "$DIST_APP/voices/piper/"
+echo "Piper glasovi (sr/en/es) -> voices/piper/"
 
 cp -a "$SCRIPT_DIR/install-service.sh" "$DIST_APP/install-service.sh"
 chmod +x "$DIST_APP/install-service.sh"
@@ -122,7 +123,7 @@ Nije potreban Python, ni pip, ni internet za pokretanje (model se skida kroz wiz
 3) Za rad bez prijave korisnika: loginctl enable-linger "$USER"
 
 Napomene:
-- U paketu su llama-server (ugradjeni LLM backend), ffmpeg (mp3/resample) i srpski Piper glas.
+- U paketu su llama-server (ugradjeni LLM backend), ffmpeg (mp3/resample) i Piper glasovi (srpski, engleski, španski).
 - Model (GGUF) i STT model se preuzimaju kroz setup wizard (prvi put treba internet).
 - arm64 paket i ukljuceni llama-server zahtevaju glibc >= 2.38 (Raspberry Pi OS Trixie /
   Ubuntu 24.04+); x64 llama-server radi na glibc >= 2.34 (Debian 12 Bookworm / Ubuntu 22.04+).

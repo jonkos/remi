@@ -64,8 +64,9 @@ def _runtime(tmp_path):
     rt = build_runtime(paths)
     rt.config.tts.engine = "none"
     rt.config.parental.daily_limit_min = 30
-    rt.config.parental.bedtime_start = "21:00"
-    rt.config.parental.bedtime_end = "07:00"
+    # Prazno tiho vreme da test ne zavisi od doba dana (nocu bi blocked bio "bedtime").
+    rt.config.parental.bedtime_start = ""
+    rt.config.parental.bedtime_end = ""
     rt.config.save(paths)
     rt.engine.log_turn("Zdravo Remi", "Ćao! Ja sam Remi.")
     return rt

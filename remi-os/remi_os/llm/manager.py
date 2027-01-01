@@ -23,6 +23,7 @@ from ..config import Config
 from ..hardware import detect_hardware
 from ..i18n import tr
 from ..paths import AppPaths, bundled_bin_dir
+from ..robot_language import get_robot_language
 from .catalog import ModelInfo, get_model
 
 OLLAMA_BASE = "http://127.0.0.1:11434/v1"
@@ -327,7 +328,10 @@ class LLMManager:
         self.stop_backend()
 
     # ------------------------------------------------------------------ test
-    def test_chat(self, prompt: str = "Zdravo! Predstavi se u jednoj kratkoj recenici.", timeout: float = 120.0) -> dict[str, Any]:
+    def test_chat(self, prompt: str | None = None, timeout: float = 120.0) -> dict[str, Any]:
+        info = get_robot_language(getattr(self.config.robot, "language", "en"))
+        if prompt is None:
+            prompt = str(info["test_llm_prompt"])
         base = self.effective_base_url()
         if not base:
             return {"ok": False, "reply": "", "error": tr("LLM base_url nije podesen.", "LLM base_url is not configured.")}
@@ -339,7 +343,7 @@ class LLMManager:
         payload = {
             "model": model or "local",
             "messages": [
-                {"role": "system", "content": "Ti si Remi, mali robotski drug za decu. Odgovori kratko, na srpskom."},
+                {"role": "system", "content": str(info["test_chat_system"])},
                 {"role": "user", "content": prompt},
             ],
             "temperature": 0.4,

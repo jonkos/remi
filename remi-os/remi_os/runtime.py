@@ -12,6 +12,8 @@ from .license import LicenseManager
 from .llm.downloader import ModelDownloader
 from .llm.manager import LLMManager
 from .paths import AppPaths, default_paths, package_dir
+from .robot_language import ROBOT_LANGUAGES, get_robot_language
+from .voices import VoiceManager
 
 DEFAULT_PERSONA_SRC = package_dir() / "persona" / "remi.md"
 
@@ -23,8 +25,18 @@ def ensure_default_files(paths: AppPaths) -> None:
     from .paths import app_root
 
     paths.ensure()
-    if not paths.persona_file.exists() and DEFAULT_PERSONA_SRC.exists():
-        paths.persona_file.write_text(DEFAULT_PERSONA_SRC.read_text(encoding="utf-8"), encoding="utf-8")
+    # Podrazumevane persone za sve jezike robota (sr: remi.md, en: remi.en.md, es: remi.es.md).
+    # Postojeći fajlovi se ne prepisuju (korisnikove izmene ostaju).
+    for lang in ROBOT_LANGUAGES:
+        src = package_dir() / "persona" / str(get_robot_language(lang)["persona_filename"])
+        if not src.exists():
+            continue
+        dst = paths.persona_file if lang == "sr" else paths.personas_dir / src.name
+        if not dst.exists():
+            try:
+                dst.write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
+            except OSError:
+                pass
     # Ako je uz aplikaciju spakovan Piper glas (voices/piper), prekopiraj ga u podatke.
     bundled_voice = app_root() / "voices" / "piper"
     if bundled_voice.is_dir():
@@ -47,6 +59,7 @@ class Runtime:
     downloader: ModelDownloader
     engine: RemiEngine
     license: LicenseManager
+    voices: VoiceManager
     _llm_thread: threading.Thread | None = field(default=None, repr=False)
 
     def update_config(self, patch: dict) -> Config:
@@ -93,5 +106,6 @@ def build_runtime(paths: AppPaths | None = None) -> Runtime:
     downloader = ModelDownloader(paths)
     engine = RemiEngine(config, paths, llm)
     license_mgr = LicenseManager(paths)
+    voices = VoiceManager(paths)
     return Runtime(paths=paths, config=config, llm=llm, downloader=downloader, engine=engine,
-                   license=license_mgr)
+                   license=license_mgr, voices=voices)

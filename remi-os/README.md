@@ -17,8 +17,9 @@ Arhitektura: [`../docs/REMiOS.md`](../docs/REMiOS.md) · platforme/hardver/iOS:
     (automatski izbor po RAM/VRAM);
   - `ollama` (127.0.0.1:11434), `lmstudio` (127.0.0.1:1234) — ako ih roditelj već ima;
   - `remote` — bilo koji OpenAI-kompatibilni endpoint (npr. veći model na drugoj mašini).
-- **Govor**: faster-whisper (STT, srpski) i Piper (TTS, srpski glas offline, ~77 MB);
-  StyleTTS2 i espeak-ng su opcioni fallback-ovi. edge-tts/gTTS se **ne** koriste.
+- **Govor**: faster-whisper (STT) i Piper (TTS, offline glasovi ~63–77 MB) za **srpski, engleski i
+  španski**; jezik robota se bira u wizard-u (persona, glas, STT jezik, wake reč). StyleTTS2 i
+  espeak-ng su opcioni fallback-ovi. edge-tts/gTTS se **ne** koriste.
 - **Robot**: WebSocket `/ws` protokol kompatibilan sa Remi firmware-om (v3/v4) — wake reč
   „Hej Remi", PTT preko BOOT dugmeta, PCM audio 16 kHz, emocije i pokreti.
 - **Gotovi roboti**: OpenAI-kompatibilni `/v1/*` (token auth) — robotu se kao base URL upiše
@@ -32,8 +33,12 @@ Arhitektura: [`../docs/REMiOS.md`](../docs/REMiOS.md) · platforme/hardver/iOS:
   tiho vreme, statistika, poslednji razgovori, uparivanje robota (QR + token).
 - **Jezik UI-a (EN/SR)**: podrazumevano engleski (`config.json` → `language: "en"`), srpski
   ostaje dostupan (`language: "sr"` ili `?lang=sr` / header `X-Remi-Lang`). EN stranice
-  (`*.en.html`/`*.en.js`) generiše `scripts/build_ui_en.py`; izvor je srpski. Robotski
-  glas/persona/STT jezik (srpski) i CLI ispis nisu deo UI prevoda.
+  (`*.en.html`/`*.en.js`) generiše `scripts/build_ui_en.py`; izvor je srpski.
+- **Jezik robota (SR/EN/ES)**: `robot.language` bira personu (`persona/remi.md`, `remi.en.md`,
+  `remi.es.md`), glas (`sr_RS-serbski_institut-medium`, `en_US-amy-medium`, `es_ES-davefx-medium`),
+  STT jezik, wake reč (`Hej Remi` / `Hey Remi` / `Hola Remi`), ack/block/greeting fraze i jezik
+  memorije. U wizard-u (korak 4) je „Robot language“ i „Download voice“; sva tri glasa su u
+  paketima, a u venv instalaciji wizard preuzme glas koji fali. CLI ispis je i dalje srpski.
 - **Roditeljski panel na telefonu (iOS/Android PWA):** wizard (korak 5) prikaže QR
   `http://<IP>:8770/companion?token=...`; panel se otvara u Safari/Chrome i može na početni
   ekran. Komunikacija ide preko tokenom zaštićenog `/api/companion/*` (LAN), dok `/setup`,
@@ -67,9 +72,9 @@ Podrazumevano: server sluša `0.0.0.0:8770` (robot sa LAN-a), LLM `builtin` na
   "server": {"host": "0.0.0.0", "port": 8770, "token": "<random>"},
   "llm": {"backend": "builtin", "model": "", "base_url": "", "port": 18080,
           "context_size": 4096, "max_tokens": 400, "temperature": 0.6, "gpu_layers": null},
-  "stt": {"model": "small", "language": "sr", "device": "auto", "compute_type": "int8"},
-  "tts": {"engine": "piper", "voice": "sr_RS-serbski_institut-medium"},
-  "robot": {"name": "Remi", "profile": "remi-esp32"},
+  "stt": {"model": "small", "language": "en", "device": "auto", "compute_type": "int8"},
+  "tts": {"engine": "piper", "voice": "en_US-amy-medium"},
+  "robot": {"name": "Remi", "profile": "remi-esp32", "language": "en"},
   "parental": {"daily_limit_min": 30, "bedtime_start": "21:00", "bedtime_end": "07:00"},
   "consent": {"parent_ack": false}
 }
@@ -253,8 +258,11 @@ Linux build/install-service skripte, flasher/factory assets, Pro licenca (Creem 
 offline grace, API + CLI), companion ugovor sa iOS Swift
 kitom (`tests/test_companion_contract.py` + `ios/RemiCompanionKit/Tests/.../companion_state.json`),
 CLI, i18n (`tests/test_i18n.py`: `tr()` kontekst, `?lang`/`X-Remi-Lang` prioritet, EN/SR
-UI stranice, sinhronizacija EN fajlova, EN/SR robot profili i katalog, manifest) i realna Piper
-sinteza (ako je glas dostupan na mašini). Trenutno: 146 testova.
+UI stranice, sinhronizacija EN fajlova, EN/SR robot profili i katalog, manifest),
+jezik robota (`tests/test_robot_language.py`: sr/en/es config + sinhronizacija, wake reči,
+persone/memorija, TTS keš po jeziku, katalog i download glasa preko lažnog HTTP servera, API
+tokovi, manifest glasova) i realna Piper sinteza (ako je glas dostupan na mašini).
+Trenutno: 165 testova.
 
 iOS Swift paket se testira odvojeno (macOS/Xcode): `cd ../ios/RemiCompanionKit && swift test`
 (CI job `ios-swift`).

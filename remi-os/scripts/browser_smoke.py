@@ -310,6 +310,16 @@ def main(argv: list[str] | None = None) -> int:
     if not browser or not os.path.isfile(browser):
         print("Ne nalazim Chromium/Chrome/Edge (postavi REMI_BROWSER ili --browser).", file=sys.stderr)
         return 2
+    # Iskljuci podrazumevano tiho vreme (21:00-07:00): test se izvrsava u bilo koje doba dana.
+    try:
+        req = urllib.request.Request(
+            base_url + "/api/setup/config",
+            data=json.dumps({"parental": {"daily_limit_min": 0, "bedtime_start": "", "bedtime_end": ""}}).encode(),
+            headers={"Content-Type": "application/json"}, method="POST",
+        )
+        urllib.request.urlopen(req, timeout=10).read()
+    except Exception:  # noqa: BLE001
+        pass
     fake_port = free_port()
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", fake_port), FakeLLM)
     threading.Thread(target=srv.serve_forever, daemon=True).start()

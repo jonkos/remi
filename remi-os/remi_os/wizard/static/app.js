@@ -16,6 +16,7 @@
     robotProfile: "remi-esp32",
     dlTimer: null,
     sttTimer: null,
+    voiceTimer: null,
     startedOk: false,
     tokenVisible: false,
   };
@@ -91,6 +92,22 @@
     if (state.sttTimer) { clearInterval(state.sttTimer); state.sttTimer = null; }
   }
 
+  function clearVoiceTimer() {
+    if (state.voiceTimer) { clearInterval(state.voiceTimer); state.voiceTimer = null; }
+  }
+
+  function robotLanguage() {
+    return ((state.data && state.data.config && state.data.config.robot) || {}).language || "en";
+  }
+
+  function languageRow(lang) {
+    return ((state.data && state.data.robot_languages) || []).find((x) => x.id === lang) || {};
+  }
+
+  function wakeWord() {
+    return (state.data && state.data.wake_word) || languageRow(robotLanguage()).wake_word || "Hey Remi";
+  }
+
   // ------------------------------------------------------------ koraci
   function setStep(n) {
     if (!state.data) return;
@@ -112,7 +129,7 @@
     const labels = ["Počni →", "Dalje →", "Dalje →", "Dalje →", "Završi podešavanje ✓"];
     $("btnNext").textContent = labels[state.step - 1];
     if (state.step !== 3) clearDlTimer();
-    if (state.step !== 4) clearSttTimer();
+    if (state.step !== 4) { clearSttTimer(); clearVoiceTimer(); }
     setMsg("");
     setSetupError("");
     if (state.step === 3) renderStep3();
@@ -416,8 +433,111 @@
   }
 
   // ------------------------------------------------------------ korak 4
+  function renderRobotLanguage() {
+    const sel = $("robotLanguage");
+    if (!sel) return;
+    const lang = robotLanguage();
+    const row = languageRow(lang);
+    if (!Array.from(sel.options).some((o) => o.value === lang)) {
+      sel.appendChild(el("option", { value: lang, text: row.label || lang }));
+    }
+    sel.value = lang;
+    const info = $("robotLanguageInfo");
+    if (info) {
+      info.textContent = "Wake reč: " + (row.wake_word || wakeWord())
+        + " · glas: " + (row.voice || "")
+        + " · " + (row.voice_ready ? "glas je preuzet" : "glas nije preuzet");
+    }
+  }
+
+  function renderTtsInfo() {
+    const info = ((state.data || {}).tts || {}).info || {};
+    const parts = [];
+    parts.push("Piper: " + (info.piper ? "dostupan" : "nije dostupan (proveri glas u voices/piper)"));
+    parts.push("ffmpeg: " + (info.ffmpeg ? "dostupan" : "nije dostupan"));
+    if (info.espeak) parts.push("espeak-ng: dostupan (rezerva)");
+    $("ttsInfo").textContent = parts.join(" · ");
+  }
+
+  function renderVoice() {
+    const statusEl = $("voiceStatus");
+    const btn = $("btnPrepareVoice");
+    const st = (state.data && state.data.voice) || {};
+    if (statusEl) {
+      let text = st.message || "";
+      if (st.active) {
+        const pct = Math.max(0, Math.min(100, Number(st.percent) || 0));
+        text += " " + Math.round(pct) + "%";
+        if (st.total_bytes) text += " (" + fmtSize(st.done_bytes || 0) + " / " + fmtSize(st.total_bytes) + ")";
+      }
+      if (st.error) text += " — Greška: " + st.error;
+      statusEl.className = st.error ? "err-text" : (st.ready ? "ok-text" : "muted small");
+      statusEl.textContent = text;
+    }
+    if (btn) {
+      btn.hidden = Boolean(st.ready);
+      btn.disabled = Boolean(st.active);
+      btn.textContent = st.active ? "Preuzimam…" : "Preuzmi glas";
+    }
+  }
+
+  function applyVoicePayload(res) {
+    if (!res || !state.data) return;
+    if (res.voice) state.data.voice = res.voice;
+    if (res.wake_word) state.data.wake_word = res.wake_word;
+    if (res.languages) state.data.robot_languages = res.languages;
+    if (res.robot_language) state.data.robot_language = res.robot_language;
+    if (typeof res.piper === "boolean") {
+      state.data.tts = state.data.tts || {};
+      state.data.tts.info = state.data.tts.info || {};
+      state.data.tts.info.piper = res.piper;
+    }
+  }
+
+  async function pollVoice() {
+    try {
+      const res = await api("/api/setup/voice", { timeoutMs: 15000 });
+      applyVoicePayload(res);
+      renderVoice();
+      renderRobotLanguage();
+      renderTtsInfo();
+      if (!(res.voice && res.voice.active)) clearVoiceTimer();
+    } catch (_) { /* sledeci poll */ }
+  }
+
+  async function refreshVoice() {
+    try {
+      const res = await api("/api/setup/voice", { timeoutMs: 15000 });
+      applyVoicePayload(res);
+      renderVoice();
+      renderRobotLanguage();
+      renderTtsInfo();
+      if (res.voice && res.voice.active && !state.voiceTimer) {
+        state.voiceTimer = setInterval(pollVoice, 1000);
+      }
+    } catch (_) { /* ignore */ }
+  }
+
+  async function startVoicePrepare() {
+    try {
+      const res = await api("/api/setup/prepare-voice", {
+        method: "POST", body: { language: robotLanguage() }, timeoutMs: 30000,
+      });
+      applyVoicePayload(res);
+      renderVoice();
+      renderRobotLanguage();
+      clearVoiceTimer();
+      state.voiceTimer = setInterval(pollVoice, 1000);
+      await pollVoice();
+    } catch (err) {
+      const statusEl = $("voiceStatus");
+      if (statusEl) { statusEl.className = "err-text"; statusEl.textContent = "Greška: " + err.message; }
+    }
+  }
+
   function renderStep4() {
     if (!state.data) return;
+    clearVoiceTimer();
     const cfg = state.data.config;
     const sel = $("ttsEngine");
     const engine = (cfg.tts && cfg.tts.engine) || "piper";
@@ -425,16 +545,14 @@
       if (engine !== "none") sel.appendChild(el("option", { value: engine, text: engine }));
     }
     sel.value = engine;
-    const info = ((state.data.tts || {}).info) || {};
-    const parts = [];
-    parts.push("Piper: " + (info.piper ? "dostupan" : "nije dostupan (proveri glas u voices/piper)"));
-    parts.push("ffmpeg: " + (info.ffmpeg ? "dostupan" : "nije dostupan"));
-    if (info.espeak) parts.push("espeak-ng: dostupan (rezerva)");
-    $("ttsInfo").textContent = parts.join(" · ");
+    renderRobotLanguage();
+    renderTtsInfo();
+    renderVoice();
     $("consentCheck").checked = Boolean(cfg.consent && cfg.consent.parent_ack);
     $("testResult").replaceChildren();
     $("ttsStatus").textContent = "";
     renderStt();
+    refreshVoice();
   }
 
   // ------------------------------------------------------------ STT priprema (korak 4)
@@ -521,6 +639,7 @@
       port: String(pairing.port || ""),
       model: modelObj ? modelObj.name : (modelId || "bilo koji"),
       sim_url: pairing.sim_url || "",
+      wake_word: wakeWord(),
     };
   }
 
@@ -537,7 +656,9 @@
         stepsEl.appendChild(el("li", { text }));
       }
     }
-    $("robotProfileNote").textContent = p && p.notes ? p.notes : "";
+    $("robotProfileNote").textContent = p && p.notes
+      ? String(p.notes).replace(/\{(\w+)\}/g, (m, k) => (values[k] !== undefined ? values[k] : m))
+      : "";
     const qrCard = $("qrPairingCard");
     if (qrCard) qrCard.hidden = !(p && (p.id === "remi-esp32" || p.id === "esp32-diy"));
   }
@@ -587,8 +708,8 @@
       el("h2", { text: "Remi OS je spreman! 🎉" }),
       el("p", { class: "fg", text: "Robot se sada može povezati na Remi OS preko Wi-Fi mreže." }),
       el("p", { class: "muted",
-        text: "1) Uključi robota i (ako je nov) poveži telefon na Remi-Setup (šifra remi1234). " +
-              "2) Skeniraj QR iz koraka 5 ili upiši podatke. 3) Reci: „Hej Remi!“" }),
+        text: ("1) Uključi robota i (ako je nov) poveži telefon na Remi-Setup (šifra remi1234). " +
+              "2) Skeniraj QR iz koraka 5 ili upiši podatke. 3) Reci: „{wake}!“").replace("{wake}", wakeWord()) }),
       el("p", {}, [el("a", { href: "/panel", class: "btn primary", text: "Otvori roditeljski panel →" })]),
     ]));
     $("stepper").hidden = true;
@@ -651,7 +772,8 @@
       out.replaceChildren();
       const btn = $("btnTestLlm");
       btn.disabled = true;
-      const q = "Zdravo! Kako se zoveš?";
+      const questions = { sr: "Zdravo! Kako se zoveš?", en: "Hello! What's your name?", es: "¡Hola! ¿Cómo te llamas?" };
+      const q = questions[robotLanguage()] || questions.en;
       out.appendChild(el("div", { class: "bubble user", text: q }));
       const wait = el("div", { class: "bubble ai muted", text: "Razmišljam…" });
       out.appendChild(wait);
@@ -699,6 +821,26 @@
         btn.disabled = false;
       }
     });
+
+    const langSel = $("robotLanguage");
+    if (langSel) {
+      langSel.addEventListener("change", async () => {
+        const lang = langSel.value;
+        try {
+          const res = await api("/api/setup/config", { method: "POST", body: { robot: { language: lang } }, timeoutMs: 30000 });
+          state.data.config = res.config;
+          setMsg("Jezik robota je sačuvan: " + lang, "ok");
+          await refreshVoice();
+          renderRobotLanguage();
+          if (state.data.voice && !state.data.voice.ready && !state.data.voice.active) {
+            startVoicePrepare();
+          }
+        } catch (err) { setMsg("Greška: " + err.message, "err"); }
+      });
+    }
+
+    const btnVoice = $("btnPrepareVoice");
+    if (btnVoice) btnVoice.addEventListener("click", startVoicePrepare);
 
     $("consentCheck").addEventListener("change", async () => {
       const val = $("consentCheck").checked;
@@ -761,7 +903,7 @@
 
     bindLanguageSwitch();
 
-    window.addEventListener("pagehide", () => { clearDlTimer(); clearSttTimer(); });
+    window.addEventListener("pagehide", () => { clearDlTimer(); clearSttTimer(); clearVoiceTimer(); });
   }
 
   function bindLanguageSwitch() {

@@ -20,30 +20,36 @@ from pathlib import Path
 from openai import AsyncOpenAI, OpenAI
 
 from .paths import AppPaths, package_dir
+from .robot_language import (
+    ALL_WAKE_GREETINGS,
+    ALL_WAKE_PREFIXES,
+    get_robot_language,
+    normalize_robot_language,
+)
 from .stt import STT
-from .tts import ACK_TEXTS, BLOCK_TEXTS, WAKE_GREETING, TTS, clean_for_tts
+from .tts import TTS, clean_for_tts
 
 TTS_SAMPLE_RATE = 16000
 TTS_AUDIO_CHUNK = 1024              # 32 ms @16k mono s16le
 TTS_LEAD_AHEAD_S = 0.7              # koliko audio-a sme da ide ispred reprodukcije
 
 # Wake word: Whisper ume da napise "Remi" kao "Rimi"/"Remy" - zato varijante.
+# Pozdravni prefiks i pozdravi su unija za sr/en/es (dete moze da pozove i na
+# drugom jeziku, a Whisper nekad napise "Hej" umesto "Hey").
 WAKE_RE = re.compile(r"(?i)\b(remi|rimi|remy|reni|remmi)\b")
-WAKE_GREETING_TEXTS = {"hej", "ej", "e", "hej hej", "ej ej"}
+WAKE_PREFIXES = ALL_WAKE_PREFIXES
+WAKE_GREETING_TEXTS = ALL_WAKE_GREETINGS
+_PUNCT = " ,.!?;:-\n\t¡¿"
+_WAKE_PREFIX_RE = re.compile(
+    r"(?i)^[\s,.:;!?¡¿-]*(?:" + "|".join(re.escape(p) for p in WAKE_PREFIXES) + r")\b"
+    r"[\s,.:;!?¡¿-]*"
+)
 MOVE_RE = re.compile(r"<move:(\w+):(\d+)>")
 EMOTE_RE = re.compile(r"<emote:(\w+)>")
 EMOTES = {"neutral", "happy", "sad", "surprised", "thinking", "sleepy", "curious", "love"}
 _SENTENCE_RE = re.compile(r"[.!?\u2026]+(?=\s|$)")
 
-MEM_EXTRACT_PROMPT = """Ti si pomoćnik koji beleži činjenice o detetu iz razgovora sa robotom Remijem.
-Pročitaj pitanje deteta i odgovor robota i vrati SAMO JSON (bez teksta okolo):
-{"child_name": "...", "age": "...", "interests": ["..."], "facts": ["..."], "last_story": "..."}
-Pravila:
-- child_name i age samo ako ih je dete jasno reklo.
-- interests = šta dete voli (dinosaurs, fudbal, likovi iz crtanih...).
-- facts = trajne činjenice o detetu (brat/sestra, kućni ljubimac, škola, omiljeni crtani...).
-- last_story = kratak opis priče ako je robot ispričao priču (za kasnije "nastavi priču").
-- Izostavi NEIZVESNA ili prazna polja. Ne nagađaj."""
+MEM_EXTRACT_PROMPT = get_robot_language("sr")["memory_extract_prompt"]
 
 
 # ------------------------------------------------------------------ tekst/tagovi
@@ -71,14 +77,18 @@ def strip_tags(text: str) -> str:
     return MOVE_RE.sub("", EMOTE_RE.sub("", text or "")).strip()
 
 
-def strip_wake(text: str):
-    """'hej remi/rimi/remy' -> ostatak pitanja ('' = samo poziv); None = nema wake."""
+def strip_wake(text: str, language: str | None = None):
+    """'hej/hey/hola remi' -> ostatak pitanja ('' = samo poziv); None = nema wake.
+
+    Prihvata pozdravne prefikse svih podrzanih jezika (sr/en/es) bez obzira na
+    ``language``; parametar je tu radi citljivosti na mestima poziva.
+    """
     m = WAKE_RE.search(text or "")
     if not m:
         return None
-    rest = (text[:m.start()] + " " + text[m.end():]).strip(" ,.!?;:-\n\t")
+    rest = (text[:m.start()] + " " + text[m.end():]).strip(_PUNCT)
     rest = re.sub(r"\s+", " ", rest).strip()
-    rest = re.sub(r"(?i)^(hej|ej|e|alo|halo)\b[\s,.:;!?-]*", "", rest).strip(" ,.!?;:-")
+    rest = _WAKE_PREFIX_RE.sub("", rest, count=1).strip(_PUNCT)
     if rest.lower() in WAKE_GREETING_TEXTS:
         rest = ""
     return rest
@@ -121,10 +131,28 @@ class RemiEngine:
             self._async_key = key
         return self._async_client
 
-    # ------------------------------------------------------------------ persona / memorija
+    # ------------------------------------------------------------------ jezik / persona / memorija
+    def robot_language(self) -> str:
+        return normalize_robot_language(getattr(self.config.robot, "language", "en"))
+
+    def language_info(self) -> dict:
+        return get_robot_language(self.robot_language())
+
     def _persona_path(self) -> Path:
-        if self.paths.persona_file.exists():
-            return self.paths.persona_file
+        lang = self.robot_language()
+        info = self.language_info()
+        filename = str(info["persona_filename"])
+        if lang == "sr":
+            # Za srpski je legacy ime remi.md (kompatibilnost sa postojećim podacima).
+            if self.paths.persona_file.exists():
+                return self.paths.persona_file
+        else:
+            candidate = self.paths.personas_dir / filename
+            if candidate.exists():
+                return candidate
+        packaged = package_dir() / "persona" / filename
+        if packaged.exists():
+            return packaged
         return package_dir() / "persona" / "remi.md"
 
     def load_memory(self) -> dict:
@@ -138,34 +166,40 @@ class RemiEngine:
         self.paths.memory_file.write_text(json.dumps(mem, ensure_ascii=False, indent=2), encoding="utf-8")
 
     def system_prompt(self) -> str:
+        info = self.language_info()
+        labels = info["memory"]
         try:
             base = self._persona_path().read_text(encoding="utf-8").strip()
         except OSError:
-            base = "Ti si Remi, mali robotski drug za decu. Govoriš toplo, kratko i na srpskom."
+            base = info["fallback_persona"]
         mem = self.load_memory()
         extra = []
         if mem.get("child_name"):
-            extra.append(f"Detetovo ime je {mem['child_name']}.")
+            extra.append(labels["name"].format(v=mem["child_name"]))
         if mem.get("age"):
-            extra.append(f"Detetov uzrast: {mem['age']}.")
+            extra.append(labels["age"].format(v=mem["age"]))
         if mem.get("interests"):
-            extra.append("Dete voli: " + ", ".join(mem["interests"][:12]) + ".")
+            extra.append(labels["likes"].format(v=", ".join(mem["interests"][:12])))
         if mem.get("facts"):
-            extra.append("Zapamceno (koristi prirodno, ne nabrajaj): " + "; ".join(mem["facts"][-12:]) + ".")
+            extra.append(labels["facts"].format(v="; ".join(mem["facts"][-12:])))
         if mem.get("last_story"):
-            extra.append("Poslednja prica (za 'nastavi pricu'): " + str(mem["last_story"])[:500] + ".")
+            extra.append(labels["last_story"].format(v=str(mem["last_story"])[:500]))
         if extra:
-            base += "\n\nLokalna memorija o detetu (samo za tebe; nemoj je nabrajati naglas):\n" + "\n".join(extra)
+            base += "\n\n" + labels["heading"] + "\n" + "\n".join(extra)
         return base
 
     def memory_update(self, q: str, a: str) -> None:
         """Poziva se u pozadini posle odgovora: izdvoji cinjenice i sacuvaj."""
         try:
             llm_cfg = self.config.llm
+            info = self.language_info()
             resp = self._sync_llm().chat.completions.create(
                 model=llm_cfg.model,
-                messages=[{"role": "system", "content": MEM_EXTRACT_PROMPT},
-                          {"role": "user", "content": f"Dete: {q}\nRobot: {a}"}],
+                messages=[{"role": "system", "content": info["memory_extract_prompt"]},
+                          {"role": "user", "content": (
+                              f"{info['memory_child_label']}: {q}\n"
+                              f"{info['memory_robot_label']}: {a}"
+                          )}],
                 temperature=0.2, max_tokens=200,
                 **({"reasoning_effort": "none"} if llm_cfg.reasoning_effort else {}),
             )
@@ -302,7 +336,8 @@ class RemiEngine:
     async def send_ack(self, ws) -> None:
         """Kratak 'Hmm...' dok se LLM jos misli (subjektivno smanjuje cekanje)."""
         try:
-            cands = [self.tts.cached(t, f"ack{i}") for i, t in enumerate(ACK_TEXTS)]
+            ack_texts = self.language_info()["ack_texts"]
+            cands = [self.tts.cached(t, f"ack{i}") for i, t in enumerate(ack_texts)]
         except Exception:  # noqa: BLE001
             cands = []
         cands = [p for p in cands if p]
@@ -439,9 +474,10 @@ class RemiEngine:
     # ------------------------------------------------------------------ obrada iskaza
     async def _answer(self, ws, text: str, history: list, greet_on_empty: bool) -> None:
         """Zajednicki odgovor (LLM+TTS) za glasovni i tekstualni unos."""
+        info = self.language_info()
         blocked = self.check_blocked()
         if blocked:
-            spoke = BLOCK_TEXTS[blocked]
+            spoke = info["block_texts"][blocked]
             pcm_tts = await asyncio.to_thread(self.tts.cached, spoke, f"block_{blocked}")
             await self.send_say(ws, spoke, "sleepy", pcm_tts)
             return
@@ -450,7 +486,7 @@ class RemiEngine:
             if not greet_on_empty:
                 await ws.send_json({"cmd": "state", "state": "idle"})
                 return
-            spoke = WAKE_GREETING
+            spoke = info["wake_greeting"]
             pcm_tts = await asyncio.to_thread(self.tts.cached, spoke, "wake_greeting")
             await self.send_say(ws, spoke, "happy", pcm_tts)
             self.add_usage(seconds=3.0, wakes=1)
@@ -472,9 +508,9 @@ class RemiEngine:
         print(f"[stt] {text!r} (require_wake={require_wake})")
 
         if require_wake:
-            question = strip_wake(text)
+            question = strip_wake(text, self.robot_language())
             if question is None:
-                print("[wake] nije prepoznat 'hej remi' - ignorišem")
+                print(f"[wake] nije prepoznat wake ('{self.language_info()['wake_word']}') - ignorišem")
                 await ws.send_json({"cmd": "state", "state": "idle"})
                 return
             text = question

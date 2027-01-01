@@ -12,6 +12,13 @@ from typing import Any
 
 from .i18n import tr
 from .paths import AppPaths
+from .robot_language import (
+    DEFAULT_ROBOT_LANGUAGE,
+    ROBOT_LANGUAGES,
+    infer_robot_language,
+    normalize_robot_language,
+    voice_for_language,
+)
 
 CONFIG_VERSION = 1
 LLM_BACKENDS = ("builtin", "ollama", "lmstudio", "remote")
@@ -47,7 +54,7 @@ class LLMConfig:
 @dataclass
 class STTConfig:
     model: str = "small"              # tiny/base/small/medium/large-v3
-    language: str = "sr"
+    language: str = "en"              # srpski/engleski/španski (prati robot.language)
     device: str = "auto"
     compute_type: str = "int8"
 
@@ -55,7 +62,7 @@ class STTConfig:
 @dataclass
 class TTSConfig:
     engine: str = "piper"             # piper | styletts | espeak | none
-    voice: str = "sr_RS-serbski_institut-medium"
+    voice: str = "en_US-amy-medium"   # podrazumevano prati robot.language
     rate: str = "+0%"
 
 
@@ -63,6 +70,7 @@ class TTSConfig:
 class RobotConfig:
     name: str = "Remi"
     profile: str = "remi-esp32"       # id iz remi_os.robots.ROBOT_PROFILES
+    language: str = "en"              # sr | en | es - jezik robota (persona, glas, STT, wake)
 
 
 @dataclass
@@ -175,6 +183,14 @@ def _coerce_value(section: str, name: str, value: Any, default: Any) -> Any:
     if value is None:
         raise ConfigError(tr(f"{section}.{name} ne sme biti null", f"{section}.{name} must not be null"))
     sv = str(value)
+    if key == ("robot", "language"):
+        lang = normalize_robot_language(sv, default="")
+        if not lang:
+            raise ConfigError(tr(
+                f"robot.language mora biti jedan od: {', '.join(ROBOT_LANGUAGES)}",
+                f"robot.language must be one of: {', '.join(ROBOT_LANGUAGES)}",
+            ))
+        return lang
     if key == ("llm", "backend") and sv not in LLM_BACKENDS:
         raise ConfigError(tr(f"llm.backend mora biti jedan od: {', '.join(LLM_BACKENDS)}", f"llm.backend must be one of: {', '.join(LLM_BACKENDS)}"))
     if key == ("tts", "engine") and sv not in TTS_ENGINES:
@@ -223,6 +239,13 @@ class Config:
                     continue
             kwargs[section] = typ(**vals)
         cfg = cls(**kwargs)
+        raw_robot = data.get("robot")
+        if not isinstance(raw_robot, dict) or "language" not in raw_robot:
+            # Stariji config nema robot.language: sacuvaj dotadasnji jezik robota
+            # (npr. srpski ako je stt.language/tts.voice bio srpski).
+            cfg.robot.language = infer_robot_language(data)
+        else:
+            cfg.robot.language = normalize_robot_language(cfg.robot.language)
         if "setup_complete" in data and isinstance(data["setup_complete"], bool):
             cfg.setup_complete = data["setup_complete"]
         if "language" in data and isinstance(data["language"], str) and data["language"].strip():
@@ -260,6 +283,18 @@ class Config:
                     continue
                 coerced = _coerce_value(key, name, val, allowed[name])
                 setattr(section_obj, name, coerced)
+        # Promena jezika robota sinhronizuje STT jezik i podrazumevani glas, osim
+        # ako je isti patch eksplicitno zadao stt.language / tts.voice.
+        robot_patch = patch.get("robot") if isinstance(patch.get("robot"), dict) else {}
+        if "language" in robot_patch:
+            lang = normalize_robot_language(new.robot.language)
+            new.robot.language = lang
+            stt_patch = patch.get("stt") if isinstance(patch.get("stt"), dict) else {}
+            tts_patch = patch.get("tts") if isinstance(patch.get("tts"), dict) else {}
+            if "language" not in stt_patch:
+                new.stt.language = lang
+            if "voice" not in tts_patch:
+                new.tts.voice = voice_for_language(lang)
         return new
 
     def copy(self) -> "Config":

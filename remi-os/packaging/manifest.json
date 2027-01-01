@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "notes": "Pinovani eksterni alati za Remi OS paket. Modeli (GGUF) se NE pakuju ovde - preuzimaju se iz setup wizard-a. SHA-256 je iz GitHub release metapodataka / Hugging Face LFS oid-a (provereno 2026-12-31). Platforme: windows (x64), linux (x64), linux-arm64 (Raspberry Pi 64-bit).",
+  "notes": "Pinovani eksterni alati za Remi OS paket. Modeli (GGUF) se NE pakuju ovde - preuzimaju se iz setup wizard-a. SHA-256 je iz GitHub release metapodataka / Hugging Face LFS oid-a (provereno 2026-12-31). Platforme: windows (x64), linux (x64), linux-arm64 (Raspberry Pi 64-bit). Glasovi: sr (serbski_institut medium), en (amy medium), es (davefx medium).",
   "platforms": {
     "windows": {
       "assets": [
@@ -79,6 +79,48 @@
             }
           ],
           "notes": "Srpski Piper glas (serbski_institut medium) - offline TTS; licencu/atribuciju glasa proveriti u MODEL_CARD."
+        },
+        {
+          "name": "piper-voice-en",
+          "kind": "files",
+          "dest": "voices/piper",
+          "required": true,
+          "files": [
+            {
+              "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium/en_US-amy-medium.onnx",
+              "filename": "en_US-amy-medium.onnx",
+              "sha256": "cf9ccdec59f05adee47173f6fb4d89e8b0c5f30c178748d2572fe4efd1d2724c",
+              "size": 63221984
+            },
+            {
+              "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium/en_US-amy-medium.onnx.json",
+              "filename": "en_US-amy-medium.onnx.json",
+              "sha256": "27490c2197e3e7b566b051fc0b1dae21200e72b44c209731419effdbbe0789e5",
+              "size": 6289
+            }
+          ],
+          "notes": "Engleski Piper glas (amy medium, US English) - offline TTS; licencu/atribuciju glasa proveriti u MODEL_CARD."
+        },
+        {
+          "name": "piper-voice-es",
+          "kind": "files",
+          "dest": "voices/piper",
+          "required": true,
+          "files": [
+            {
+              "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_ES/davefx/medium/es_ES-davefx-medium.onnx",
+              "filename": "es_ES-davefx-medium.onnx",
+              "sha256": "d2c9224e122321aac3c33343957fff4d0f465226cb74c66b0f520ca3f8c0dd07",
+              "size": 63221984
+            },
+            {
+              "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_ES/davefx/medium/es_ES-davefx-medium.onnx.json",
+              "filename": "es_ES-davefx-medium.onnx.json",
+              "sha256": "7d82d069eccca0f87963bd23c33166fe1ef6d24a6b231543931bfe692397f256",
+              "size": 6175
+            }
+          ],
+          "notes": "Španski Piper glas (davefx medium, Spain) - offline TTS; licencu/atribuciju glasa proveriti u MODEL_CARD (CC0 dataset)."
         }
       ]
     },
@@ -132,6 +174,48 @@
             }
           ],
           "notes": "Srpski Piper glas (serbski_institut medium) - offline TTS; licencu/atribuciju glasa proveriti u MODEL_CARD."
+        },
+        {
+          "name": "piper-voice-en",
+          "kind": "files",
+          "dest": "voices/piper",
+          "required": true,
+          "files": [
+            {
+              "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium/en_US-amy-medium.onnx",
+              "filename": "en_US-amy-medium.onnx",
+              "sha256": "cf9ccdec59f05adee47173f6fb4d89e8b0c5f30c178748d2572fe4efd1d2724c",
+              "size": 63221984
+            },
+            {
+              "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium/en_US-amy-medium.onnx.json",
+              "filename": "en_US-amy-medium.onnx.json",
+              "sha256": "27490c2197e3e7b566b051fc0b1dae21200e72b44c209731419effdbbe0789e5",
+              "size": 6289
+            }
+          ],
+          "notes": "Engleski Piper glas (amy medium, US English) - offline TTS; licencu/atribuciju glasa proveriti u MODEL_CARD."
+        },
+        {
+          "name": "piper-voice-es",
+          "kind": "files",
+          "dest": "voices/piper",
+          "required": true,
+          "files": [
+            {
+              "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_ES/davefx/medium/es_ES-davefx-medium.onnx",
+              "filename": "es_ES-davefx-medium.onnx",
+              "sha256": "d2c9224e122321aac3c33343957fff4d0f465226cb74c66b0f520ca3f8c0dd07",
+              "size": 63221984
+            },
+            {
+              "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_ES/davefx/medium/es_ES-davefx-medium.onnx.json",
+              "filename": "es_ES-davefx-medium.onnx.json",
+              "sha256": "7d82d069eccca0f87963bd23c33166fe1ef6d24a6b231543931bfe692397f256",
+              "size": 6175
+            }
+          ],
+          "notes": "Španski Piper glas (davefx medium, Spain) - offline TTS; licencu/atribuciju glasa proveriti u MODEL_CARD (CC0 dataset)."
         }
       ]
     },
@@ -185,6 +269,48 @@
             }
           ],
           "notes": "Srpski Piper glas (serbski_institut medium) - offline TTS; licencu/atribuciju glasa proveriti u MODEL_CARD."
+        },
+        {
+          "name": "piper-voice-en",
+          "kind": "files",
+          "dest": "voices/piper",
+          "required": true,
+          "files": [
+            {
+              "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium/en_US-amy-medium.onnx",
+              "filename": "en_US-amy-medium.onnx",
+              "sha256": "cf9ccdec59f05adee47173f6fb4d89e8b0c5f30c178748d2572fe4efd1d2724c",
+              "size": 63221984
+            },
+            {
+              "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium/en_US-amy-medium.onnx.json",
+              "filename": "en_US-amy-medium.onnx.json",
+              "sha256": "27490c2197e3e7b566b051fc0b1dae21200e72b44c209731419effdbbe0789e5",
+              "size": 6289
+            }
+          ],
+          "notes": "Engleski Piper glas (amy medium, US English) - offline TTS; licencu/atribuciju glasa proveriti u MODEL_CARD."
+        },
+        {
+          "name": "piper-voice-es",
+          "kind": "files",
+          "dest": "voices/piper",
+          "required": true,
+          "files": [
+            {
+              "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_ES/davefx/medium/es_ES-davefx-medium.onnx",
+              "filename": "es_ES-davefx-medium.onnx",
+              "sha256": "d2c9224e122321aac3c33343957fff4d0f465226cb74c66b0f520ca3f8c0dd07",
+              "size": 63221984
+            },
+            {
+              "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_ES/davefx/medium/es_ES-davefx-medium.onnx.json",
+              "filename": "es_ES-davefx-medium.onnx.json",
+              "sha256": "7d82d069eccca0f87963bd23c33166fe1ef6d24a6b231543931bfe692397f256",
+              "size": 6175
+            }
+          ],
+          "notes": "Španski Piper glas (davefx medium, Spain) - offline TTS; licencu/atribuciju glasa proveriti u MODEL_CARD (CC0 dataset)."
         }
       ]
     }

@@ -1,6 +1,6 @@
 # Remi OS — checklist za test na pravim uređajima (Windows / RPi / ESP32)
 
-> Cilj: prije nego što se `v0.1.1-preview` (ili sledeći release) proglasi „radi za roditelje“,
+> Cilj: prije nego što se `v0.1.2-preview` (ili sledeći release) proglasi „radi za roditelje“,
 > prođi ovu listu na **stvarnom hardveru**. CI već pokriva build, frozen selftest, API smoke,
 > browser smoke i arm64 runner; ovde su stvari koje CI ne može da vidi (UAC/SmartScreen, pravi
 > zvuk, Wi-Fi/firewall, pravi robot, systemd na RPi-ju).
@@ -10,10 +10,10 @@
 
 ## 0. Priprema (zajedničko)
 
-- [ ] Preuzmi **`v0.1.1-preview`** release (sadrži engleski UI i Pro licencu) ili najnovije
+- [ ] Preuzmi **`v0.1.2-preview`** release (sadrži engleski UI, Pro licencu i srpski/engleski/španski robot jezik) ili najnovije
       CI artefakte (`RemiOS-Setup-windows`, `RemiOS-linux-x64`/`-arm64` na Actions runu);
-      sačuvaj `SHA256SUMS.txt`. Stariji `v0.1.0-preview` nema EN UI ni Pro licencu — ne koristi
-      ga za ovu checklistu.
+      sačuvaj `SHA256SUMS.txt`. Stariji `v0.1.1-preview` (nema robot jezike) i `v0.1.0-preview`
+      (nema EN UI ni Pro licencu) ne koristi za ovu checklistu.
 - [ ] Proveri SHA-256 preuzetih fajlova:
       - Windows: `Get-FileHash .\RemiOS-Setup.exe -Algorithm SHA256`
       - Linux/RPi: `sha256sum RemiOS-linux-x64.tar.gz` / `RemiOS-linux-arm64.tar.gz`
@@ -54,9 +54,14 @@
       download se nastavlja (resume `.part`) i SHA-256 se proverava; posle „Start the brain“ →
       „Brain running: …“ (srp. „Mozak radi“).
 - [ ] Korak 4:
-  - [ ] „Test the brain“ vraća smislen odgovor na „Zdravo! Kako se zoveš?“ (pitanje u testu je
-        namerno srpsko — robot i dalje govori srpski);
-  - [ ] „Play voice“ se **čuje** na zvučniku (srpski Piper glas, ne espeak);
+  - [ ] **Robot language** (English / Español / Srpski): izaberi jezik — upisuje se u config,
+        `Wake word` u info liniji se menja (`Hey Remi` / `Hola Remi` / `Hej Remi`), a glas za taj
+        jezik se sam preuzme ako nije u paketu (progres u „Voice …“); status na kraju
+        `Voice is ready.` i nestane dugme „Download voice“;
+  - [ ] „Test the brain“ vraća smislen odgovor na pitanje na izabranom jeziku robota
+        (EN „Hello! What's your name?“, ES „¡Hola! ¿Cómo te llamas?“, SR „Zdravo! Kako se zoveš?“);
+  - [ ] „Play voice“ se **čuje** na zvučniku (Piper glas izabranog jezika: amy / davefx /
+        serbski_institut; ne espeak);
   - [ ] „Prepare speech recognition“ preuzme STT model (status: `STT model is ready` / spremno);
   - [ ] saglasnost se čekira i pamti posle reload-a.
 - [ ] Korak 5:
@@ -108,6 +113,13 @@
 ### 1.6 Pravi LLM (ugrađeni) — kvalitet i stabilnost
 - [ ] Sa ugrađenim modelom pitaj 5 pitanja zaredom (srpski): odgovori su razumljivi, bez
       ponavljanja/curenja; proveri brzinu (tok/s) na svom CPU/GPU.
+- [ ] Promeni **Robot language** na English, pa na Español: `Test the brain` odgovara na tom
+      jeziku; u `/sim` pošalji poruku na tom jeziku i dobiješ odgovor na tom jeziku; audio
+      odgovor (ako je glas uključen) je na tom jeziku.
+- [ ] Wake reč u praksi (ako imaš robot): `Hey Remi, …` na engleskom i `Hola Remi, …` na
+      španskom pokreću odgovor; `Hej Remi` radi i dalje za srpski (i kao tolerancija).
+- [ ] Reload wizard-a/panela posle promene jezika: jezik robota ostaje sačuvan u `config.json`
+      (`robot.language`, `stt.language`, `tts.voice`).
 - [ ] Dugi razgovor (10+ pitanja) pamti kontekst i ne ruši server.
 - [ ] Restart računara: server se sam podiže (ako je autostart uključen) i llama-server se sam
       startuje; `/sim` radi bez ponovnog wizard-a.

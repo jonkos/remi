@@ -2,7 +2,7 @@
 ; Build: build.ps1 u ovom direktorijumu (PyInstaller + Inno Setup).
 
 #define MyAppName "Remi OS"
-#define MyAppVersion "0.1.1"
+#define MyAppVersion "0.1.2"
 #define MyAppPublisher "Remi"
 #define MyAppExeName "RemiOS.exe"
 ; Stabilan AppId (ne menjati izmedju verzija!)

@@ -37,6 +37,9 @@ def make_engine(tmp_path, tts_engine="none"):
     paths.ensure()
     cfg = Config()
     cfg.tts.engine = tts_engine
+    # Podrazumevano tiho vreme (21:00-07:00) bi nocu blokiralo testove; iskljucimo ga.
+    cfg.parental.bedtime_start = ""
+    cfg.parental.bedtime_end = ""
     eng = RemiEngine(cfg, paths, FakeLLM())
     return cfg, paths, eng
 
@@ -135,6 +138,9 @@ def test_stt_available_flag(tmp_path):
                     reason="srpski Piper glas nije dostupan na masini")
 def test_piper_real_synthesis(tmp_path):
     cfg, paths, eng = make_engine(tmp_path, tts_engine="piper")
+    cfg.robot.language = "sr"
+    cfg.stt.language = "sr"
+    cfg.tts.voice = "sr_RS-serbski_institut-medium"
     for name in ("sr_RS-serbski_institut-medium.onnx", "sr_RS-serbski_institut-medium.onnx.json"):
         try:
             os.symlink(VOICE_DIR / name, paths.piper_dir / name)

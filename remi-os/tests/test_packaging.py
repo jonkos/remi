@@ -186,7 +186,8 @@ def test_real_manifest_is_valid():
         assets = data["assets"]
         names = [a["name"] for a in assets]
         assert len(names) == len(set(names)), plat
-        assert "llama-server-cpu" in names and "ffmpeg" in names and "piper-voice-sr" in names
+        assert "llama-server-cpu" in names and "ffmpeg" in names
+        assert {"piper-voice-sr", "piper-voice-en", "piper-voice-es"} <= set(names)
         for a in assets:
             assert a["kind"] in ("zip", "tar", "files")
             assert a["dest"]

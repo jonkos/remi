@@ -16,8 +16,8 @@
 4. **Mozak za robota**: postojeći Remi WebSocket protokol (`/ws`, kompatibilan sa firmware-om) +
    **OpenAI-kompatibilni `/v1`** za gotove robote koji pričaju OpenAI API (chat/models proxy +
    Audio API adapter: `/v1/audio/transcriptions` i `/v1/audio/speech`).
-5. **Govor**: faster-whisper (STT), Piper srpski (offline TTS, podrazumevano), StyleTTS2 (opciono),
-   espeak-ng fallback.
+5. **Govor**: faster-whisper (STT) i Piper (offline TTS) za **srpski, engleski i španski**; jezik
+   robota se bira u wizard-u (persona, glas, STT jezik i wake reč). StyleTTS2 i espeak-ng fallback opciono.
 6. **Privatnost**: modeli, glasovi, razgovori i memorija ostaju na računaru roditelja
    (`%LOCALAPPDATA%\RemiOS`); nema naloga i nema oblaka.
 
@@ -85,9 +85,9 @@ RemiOS/
     "gpu_layers": null,          // null = auto (svi slojevi na GPU ako je moguće)
     "port": 18080
   },
-  "stt": { "model": "small", "language": "sr", "device": "auto", "compute_type": "int8" },
-  "tts": { "engine": "piper", "voice": "sr_RS-serbski_institut-medium", "rate": "+0%" },
-  "robot": { "name": "Remi" },
+  "stt": { "model": "small", "language": "en", "device": "auto", "compute_type": "int8" },
+  "tts": { "engine": "piper", "voice": "en_US-amy-medium", "rate": "+0%" },
+  "robot": { "name": "Remi", "profile": "remi-esp32", "language": "en" },  // language: sr | en | es
   "parental": { "daily_limit_min": 30, "bedtime_start": "21:00", "bedtime_end": "07:00" },
   "consent": { "parent_ack": false }
 }
@@ -99,9 +99,17 @@ RemiOS/
   header > `config.json`). Static EN fajlovi (`*.en.html`/`*.en.js`) se generišu iz srpskih
   izvora skriptom `remi-os/scripts/build_ui_en.py` (test `tests/test_i18n.py` proverava
   sinhronizaciju). Srpski ostaje izvor u kodu i za `language: "sr"`.
-  **Napomena:** `stt.language` (`sr`) i robotska persona/glas (`engine.py`, Piper srpski glas,
-  wake reč „Hej Remi“) nisu deo UI prevoda — robot i dalje govori srpski; CLI (`doctor`/`selftest`)
-  je i dalje na srpskom.
+  CLI (`doctor`/`selftest`/`license`) je i dalje na srpskom.
+- `robot.language` je jezik **robota** (odvojeno od jezika UI-a): `sr` (Srpski), `en` (English,
+  podrazumevano za nov config) ili `es` (Español). Bira personu (`persona/remi.md` /
+  `remi.en.md` / `remi.es.md`), podrazumevani glas (`sr_RS-serbski_institut-medium`,
+  `en_US-amy-medium`, `es_ES-davefx-medium`), `stt.language`, wake reč (`Hej Remi` / `Hey Remi` /
+  `Hola Remi`), ack/block/greeting fraze, test poruke i jezik izvršavanja memorije.
+  `POST /api/setup/config {"robot": {"language": "es"}}` automatski sinhronizuje `stt.language` i
+  `tts.voice` (osim ako isti patch eksplicitno zada drugačije). Stari config bez
+  `robot.language` zadržava dotadašnji jezik (npr. `sr` ako je `stt.language`/`tts.voice` bio srpski).
+  Sva tri glasa su u paketima; u dev/venv instalaciji wizard preuzme glas koji fali preko
+  `GET /api/setup/voice` + `POST /api/setup/prepare-voice`.
 - Token se menja iz wizard-a (`POST /api/setup/token/rotate`); QR sadrži `ws://<LAN-IP>:8770/ws` + token.
 - Env promene sužavaju se na `REMI_OS_HOME` (test/portable), `REMI_OS_BIN_DIR` i `REMI_OS_MDNS` (0 = bez mDNS-a);
   sve ostalo ide kroz `config.json`.
@@ -163,7 +171,8 @@ Port `server/remi_server.py` u `remi_os.engine` sa istim protokolom i ponašanje
 
 ## Setup wizard API (sve pod `/api/setup`, samo loopback)
 
-- `GET /api/setup/state` → `{setup_complete, hardware, models, recommended_model_ids, llm, tts, pairing, download}`
+- `GET /api/setup/state` → `{setup_complete, hardware, models, recommended_model_ids, llm, tts, voice,
+  robot_language, robot_languages, wake_word, pairing, download}`
 - `POST /api/setup/config` `{llm?, tts?, parental?, robot?, consent?}` → `{ok, config}`
 - `POST /api/setup/download-model` `{model_id}` → pokreće download u pozadini
 - `GET /api/setup/download` → `{active, model_id, done_bytes, total_bytes, percent, error}`
@@ -172,7 +181,11 @@ Port `server/remi_server.py` u `remi_os.engine` sa istim protokolom i ponašanje
 - `POST /api/setup/test-llm` → `{ok, reply, error}`
 - `GET /api/setup/stt` → `{model, ready, status}`; `POST /api/setup/prepare-stt` → preuzima
   faster-whisper STT model u `cache/whisper/` u pozadini (status: `active/ready/error`)
-- `POST /api/setup/test-tts` `{text?}` → `{ok, audio_url, error}` (`GET /api/setup/audio/<id>.wav`)
+- `GET /api/setup/voice` → status glasa za izabrani jezik robota + lista jezika
+  (`{language, wake_word, voice, languages, piper}`); `POST /api/setup/prepare-voice` `{language?}`
+  → preuzima Piper glas u `voices/piper/` u pozadini (`{ok, started, voice, ...}`)
+- `POST /api/setup/test-tts` `{text?}` → `{ok, audio_url, error}` (`GET /api/setup/audio/<id>.wav`);
+  podrazumevani tekst je na jeziku robota
 - `POST /api/setup/token/rotate` → novi token
 - `POST /api/setup/complete` → `{ok}`
 - `GET /api/setup/qr.svg?data=...` → QR (SVG) za uparivanje
@@ -286,7 +299,7 @@ pytest -q
 - ✅ Firmware: NVS `remicfg` + portal polja (host/port/token) + prefill link; `pio run`
   prolazi za `remi185` i `remi185_ota`.
 - ✅ Legacy `server/remi_server.py`: ispravljen wake protokol da prihvata i `{"cmd":...}`.
-- ✅ Testovi: `pytest` u `remi-os/` (146 test: config, hardver/katalog, downloader,
+- ✅ Testovi: `pytest` u `remi-os/` (165 test: config, hardver/katalog, downloader,
   manager, wizard/panel API + LAN guard, `/v1` proxy + streaming/SSE i `GET /v1/models`,
   OpenAI Audio API (transcriptions/speech, token, LAN, mp3), `/ws` + tekstualni `ask`,
   engine `process_text` (bez STT-a, prazan tekst, roditeljski blok), simulacija robota
@@ -308,7 +321,7 @@ pytest -q
   app-u prolazi (faster-whisper, ctranslate2, onnxruntime, piper-tts, zeroconf, Piper sinteza);
   frozen WS e2e (STT tiny → realan 35B LLM → Piper TTS → audio) prolazi; log se piše u
   `<podaci>/logs/remi-os.log`. Windows/Inno faza je verifikovana u GitHub Actions CI-ju (dole).
-- ✅ GitHub Actions CI (`.github/workflows/ci.yml`): Linux testovi (146) + provera aarch64
+- ✅ GitHub Actions CI (`.github/workflows/ci.yml`): Linux testovi (165) + provera aarch64
   wheel-a za RPi (Python 3.11) + `install.sh --no-systemd` test (venv/paket/CLI/unit fajl) +
   headless **browser smoke** (Linux; wizard + companion + simulator `/sim`) + **`ios-swift`**
   (`swift test` na macOS runneru za `ios/RemiCompanionKit`) + **`test-linux-arm64`** (pravi arm64 runner: pytest,
@@ -374,7 +387,16 @@ pytest -q
   (čuva `language` u config kroz `/api/setup/config`; na telefonu/companion-u `?lang=`),
   engleski prevodi: wizard/panel/simulator UI, API greške, license poruke, robot profili,
   katalog modela, downloader/STT/LLM manager statusi; `browser_smoke.py` vozi EN UI.
-  Ostaje srpsko: robotski glas/persona/STT jezik (namerno — glas je srpski Piper) i CLI ispis.
+  Ostaje srpsko: CLI ispis; UI može biti EN/SR nezavisno od jezika robota (sr/en/es).
+- ✅ Jezik robota (sr/en/es): `remi_os/robot_language.py` (poruke, wake reči, memorija, test promptovi),
+  persone `persona/remi.md` + `remi.en.md` + `remi.es.md`, `remi_os/voices.py` (katalog i
+  download Piper glasova: sr/en/es, pinned SHA-256), wizard „Robot language" + „Download voice"
+  (`GET /api/setup/voice`, `POST /api/setup/prepare-voice`), automatska sinhronizacija
+  `stt.language` i `tts.voice`, `engine`/`tts`/`manager` biraju jezik u vreme poziva; sva tri glasa
+  su u paketima (`packaging/manifest.json`), a u venv instalaciji wizard preuzme glas koji fali.
+  Testovi: `tests/test_robot_language.py` (config, wake en/es, persone/memorija, TTS keš po jeziku,
+  katalog i download glasa preko lažnog HTTP servera, API tokovi); realno ručno provereno:
+  en_US-amy i es_ES-davefx preuzeti kroz API + `test-tts` WAV (sr takođe sa lokalnim glasom).
 - ✅ Checklist za stvarni hardver: `docs/RELEASE_TEST_CHECKLIST.md` (Windows GUI/UAC/SmartScreen,
   LAN robot kroz firewall, Linux, RPi Trixie + Bookworm fallback, ESP32 flešovanje, release gate,
   issue šablon).

@@ -62,7 +62,7 @@ ROBOT_PROFILES: list[RobotProfile] = [
             "U portalu izaberi Wi-Fi mrežu i pritisni „Sačuvaj i poveži“. Robot se restartuje i "
             "povezuje na Remi OS (ws://{host}:{port}/ws).",
         ),
-        notes="Ako robot već ima naš firmware, preskoči flešovanje. WAKE reč: „Hej Remi“.",
+        notes="Ako robot već ima naš firmware, preskoči flešovanje. WAKE reč: „{wake_word}“.",
     ),
     RobotProfile(
         id="esp32-diy",
@@ -177,7 +177,7 @@ _PROFILES_EN: dict[str, dict[str, Any]] = {
             "In the portal choose the Wi-Fi network and press “Save and connect”. The robot restarts and "
             "connects to Remi OS (ws://{host}:{port}/ws).",
         ],
-        "notes": "If the robot already has our firmware, skip flashing. WAKE word: “Hej Remi”.",
+        "notes": "If the robot already has our firmware, skip flashing. WAKE word: “{wake_word}”.",
     },
     "esp32-diy": {
         "name": "DIY ESP32-S3 robot (our firmware)",

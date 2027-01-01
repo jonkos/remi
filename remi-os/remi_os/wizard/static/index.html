@@ -145,6 +145,17 @@
       <h2 id="h-step-4">Test i glas</h2>
 
       <div class="card">
+        <h3>Jezik robota</h3>
+        <label for="robotLanguage">Jezik koji robot govori (persona, glas, prepoznavanje govora i wake reč)</label>
+        <select id="robotLanguage">
+          <option value="en">English</option>
+          <option value="es">Español</option>
+          <option value="sr">Srpski</option>
+        </select>
+        <p id="robotLanguageInfo" class="muted small" aria-live="polite"></p>
+      </div>
+
+      <div class="card">
         <h3>Test mozga</h3>
         <p class="muted">Pošaljite probno pitanje izabranom modelu i proverite odgovor.</p>
         <button type="button" id="btnTestLlm" class="btn">Testiraj mozak</button>
@@ -159,8 +170,10 @@
           <option value="none">Bez glasa</option>
         </select>
         <p id="ttsInfo" class="muted small" aria-live="polite"></p>
+        <p id="voiceStatus" class="muted small" aria-live="polite"></p>
         <div class="row">
           <button type="button" id="btnTestTts" class="btn">Pusti glas</button>
+          <button type="button" id="btnPrepareVoice" class="btn small">Preuzmi glas</button>
           <span id="ttsStatus" class="muted" aria-live="polite"></span>
         </div>
       </div>

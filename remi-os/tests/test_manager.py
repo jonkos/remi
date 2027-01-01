@@ -13,6 +13,9 @@ from remi_os.llm.manager import LLMManager, openai_models
 from remi_os.paths import AppPaths
 
 
+LAST: dict = {}
+
+
 class _FakeLLM(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -31,7 +34,11 @@ class _FakeLLM(BaseHTTPRequestHandler):
 
     def do_POST(self):
         length = int(self.headers.get("Content-Length") or 0)
-        _ = self.rfile.read(length)
+        raw = self.rfile.read(length)
+        try:
+            LAST["payload"] = json.loads(raw or b"{}")
+        except Exception:  # noqa: BLE001
+            LAST["payload"] = {}
         if self.path.startswith("/v1/chat/completions"):
             body = json.dumps({
                 "choices": [{"message": {"role": "assistant", "content": "Zdravo, ja sam Remi."}}]
@@ -131,3 +138,16 @@ def test_other_backend_start_just_checks(fake_llm, tmp_path):
     cfg, paths = make_cfg(fake_llm, tmp_path)
     mgr = LLMManager(cfg, paths)
     assert mgr.start_backend(wait=True, timeout=2) is True
+
+
+def test_test_chat_uses_robot_language(fake_llm, tmp_path):
+    cfg, paths = make_cfg(fake_llm, tmp_path)
+    cfg.robot.language = "es"
+    cfg.stt.language = "es"
+    cfg.tts.voice = "es_ES-davefx-medium"
+    mgr = LLMManager(cfg, paths)
+    result = mgr.test_chat()
+    assert result["ok"] is True
+    payload = LAST["payload"]
+    assert "español" in payload["messages"][0]["content"]
+    assert "Preséntate" in payload["messages"][1]["content"]

@@ -87,6 +87,10 @@ HTML_EN: dict[str, str] = {
     "Učitavanje…": "Loading…",
     "⚠ Nastavljate bez pokretanja mozga — robot neće moći da odgovara na pitanja dok to ne rešite (možete je pokrenuti i kasnije iz panela).":
         "⚠ Continuing without starting the brain — the robot will not be able to answer questions until you fix this (you can start it later from the panel).",
+    "Jezik robota": "Robot language",
+    "Jezik koji robot govori (persona, glas, prepoznavanje govora i wake reč)":
+        "Language the robot speaks (persona, voice, speech recognition and wake word)",
+    "Preuzmi glas": "Download voice",
     "Test mozga": "Brain test",
     "Pošaljite probno pitanje izabranom modelu i proverite odgovor.":
         "Send a test question to the selected model and check the answer.",
@@ -248,6 +252,13 @@ JS_EN: dict[str, str] = {
     "Model nije izabran.": "No model selected.",
     "← Vrati se na izbor modela": "← Back to model selection",
     "Izabran je ": "Selected: ",
+    "Wake reč: ": "Wake word: ",
+    " · glas: ": " · voice: ",
+    "glas je preuzet": "voice downloaded",
+    "glas nije preuzet": "voice not downloaded",
+    "Preuzmi glas": "Download voice",
+    "Jezik robota je sačuvan: ": "Robot language saved: ",
+    "Zdravo! Kako se zoveš?": "Zdravo! Kako se zoveš?",
     "Preuzimanje traje u zavisnosti od brzine interneta; može se nastaviti ako se prekine.":
         "The download time depends on your internet speed; it can resume if interrupted.",
     "Preuzmi model (": "Download model (",
@@ -279,8 +290,8 @@ JS_EN: dict[str, str] = {
         "The robot can now connect to Remi OS over Wi-Fi.",
     "1) Uključi robota i (ako je nov) poveži telefon na Remi-Setup (šifra remi1234). ":
         "1) Turn the robot on and (if it is new) connect your phone to Remi-Setup (password remi1234). ",
-    "2) Skeniraj QR iz koraka 5 ili upiši podatke. 3) Reci: „Hej Remi!“":
-        "2) Scan the QR in step 5 or enter the details manually. 3) Say: “Hej Remi!”",
+    "2) Skeniraj QR iz koraka 5 ili upiši podatke. 3) Reci: „{wake}!“":
+        "2) Scan the QR in step 5 or enter the details manually. 3) Say: “{wake}!”",
     "Otvori roditeljski panel →": "Open the parent panel →",
     "Podešavanje je završeno.": "Setup is complete.",
     "Potvrdite saglasnost roditelja/staratelja da nastavite.":

@@ -21,15 +21,16 @@ from pathlib import Path
 import numpy as np
 
 from .paths import bundled_bin_dir
+from .robot_language import espeak_voice_for_language, get_robot_language, voice_for_language
 
 SAMPLE_RATE = 16000
 
-ACK_TEXTS = ["Hmm\u2026", "Aha, da vidimo\u2026", "Hmm, razmi\u0161ljam\u2026"]
-WAKE_GREETING = "Hej! Tu sam!"
-BLOCK_TEXTS = {
-    "limit": "Uf, dosta za danas! Remi je umoran i ide da spava. Vidimo se sutra!",
-    "bedtime": "Kasno je! Remi ide da spava. Laku noc!",
-}
+# Srpske fraze ostaju kao modulski konstante (kompatibilnost); TTS/engine biraju
+# fraze po jeziku robota preko ``get_robot_language(config.robot.language)``.
+_SR_INFO = get_robot_language("sr")
+ACK_TEXTS = list(_SR_INFO["ack_texts"])
+WAKE_GREETING = str(_SR_INFO["wake_greeting"])
+BLOCK_TEXTS = dict(_SR_INFO["block_texts"])
 
 _TTS_CHARS = re.compile(
     r"[^\w\s.,!?;:()\-\u2013\u2014\u2026\u201e\u201c\u201d\u2018\u2019\u00e1\u00e9\u00ed\u00f3\u00fa\u00fd\u010d\u0107\u0161\u017e\u0111\u00f0]",
@@ -153,9 +154,15 @@ class TTS:
         self._styletts_proc: subprocess.Popen | None = None
         atexit.register(self.shutdown)
 
+    def language(self) -> str:
+        return get_robot_language(getattr(self.config.robot, "language", "en"))["language"]
+
+    def language_info(self) -> dict:
+        return get_robot_language(getattr(self.config.robot, "language", "en"))
+
     # ------------------------------------------------------------------ piper
     def find_piper_model(self) -> Path | None:
-        voice = (self.config.tts.voice or "sr_RS-serbski_institut-medium").strip()
+        voice = (self.config.tts.voice or voice_for_language(self.language())).strip()
         if not voice:
             return None
         name = voice if voice.endswith(".onnx") else f"{voice}.onnx"
@@ -222,7 +229,7 @@ class TTS:
             return b""
         try:
             proc = subprocess.run(
-                [exe, "-v", "sr", "-s", "150", "--stdout", text],
+                [exe, "-v", espeak_voice_for_language(self.language()), "-s", "150", "--stdout", text],
                 capture_output=True, timeout=30, creationflags=_creation_flags(),
             )
         except Exception as exc:  # noqa: BLE001
@@ -320,7 +327,8 @@ class TTS:
         return b""
 
     def cached(self, text: str, key: str | None = None) -> bytes:
-        k = key or text
+        # Jezik je deo ključa: posle promene jezika robota ne vraćamo stari keš.
+        k = f"{self.language()}:{key or text}"
         with self._lock:
             hit = self._cache.get(k)
         if hit is not None:
@@ -332,12 +340,13 @@ class TTS:
         return pcm
 
     def warm(self) -> None:
-        """Sinhrono: pripremi keš za ceste kratke fraze."""
+        """Sinhrono: pripremi keš za ceste kratke fraze (na jeziku robota)."""
         try:
-            for i, t in enumerate(ACK_TEXTS):
+            info = self.language_info()
+            for i, t in enumerate(info["ack_texts"]):
                 self.cached(t, f"ack{i}")
-            self.cached(WAKE_GREETING, "wake_greeting")
-            for k, t in BLOCK_TEXTS.items():
+            self.cached(info["wake_greeting"], "wake_greeting")
+            for k, t in info["block_texts"].items():
                 self.cached(t, f"block_{k}")
         except Exception as exc:  # noqa: BLE001
             print("[tts] warm greska:", repr(exc)[:160])
@@ -345,6 +354,8 @@ class TTS:
     def info(self) -> dict:
         return {
             "engine": (self.config.tts.engine or "none"),
+            "language": self.language(),
+            "voice": (self.config.tts.voice or voice_for_language(self.language())),
             "piper": self._piper_available(),
             "styletts": (self.paths.styletts_dir / "remi_styletts_worker.py").is_file(),
             "espeak": _find_espeak() is not None,

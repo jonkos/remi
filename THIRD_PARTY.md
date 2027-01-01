@@ -65,13 +65,16 @@ pinned by URL + SHA-256 in `remi-os/packaging/manifest.json`):
 | llama.cpp `llama-server` (b13850, Windows x64 CPU/Vulkan/CUDA builds, Linux x64/arm64 CPU builds) | MIT |
 | FFmpeg 8.1.4 builds (BtbN, LGPL variant: Windows x64, Linux x64/arm64) | LGPL (as built) |
 | Piper voice `sr_RS-serbski_institut-medium` | See `MODEL_CARD` in `rhasspy/piper-voices`; not included here |
+| Piper voice `en_US-amy-medium` | See `MODEL_CARD` in `rhasspy/piper-voices` (mimic3-voices); not included here |
+| Piper voice `es_ES-davefx-medium` | CC0 dataset per `MODEL_CARD` in `rhasspy/piper-voices`; not included here |
 
 ## Models and voices (not in this repository)
 
 - **Qwen3 GGUF models** referenced by the catalog: Apache-2.0 (per model card);
   download links and SHA-256 are in `remi-os/remi_os/llm/catalog.py`.
-- **Piper voices** (`rhasspy/piper-voices`): check each voice's `MODEL_CARD` for license and
-  attribution; do not assume MIT.
+- **Piper voices** (`rhasspy/piper-voices`): the packages bundle Serbian, English and Spanish
+  voices (`sr_RS-serbski_institut-medium`, `en_US-amy-medium`, `es_ES-davefx-medium`); check each
+  voice's `MODEL_CARD` for license and attribution; do not assume MIT.
 - **Remi-specific voice samples and internal notes** are not part of this repository.
 
 ## Other

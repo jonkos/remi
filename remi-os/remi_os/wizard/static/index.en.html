@@ -143,6 +143,17 @@
       <h2 id="h-step-4">Test and voice</h2>
 
       <div class="card">
+        <h3>Robot language</h3>
+        <label for="robotLanguage">Language the robot speaks (persona, voice, speech recognition and wake word)</label>
+        <select id="robotLanguage">
+          <option value="en">English</option>
+          <option value="es">Español</option>
+          <option value="sr">Srpski</option>
+        </select>
+        <p id="robotLanguageInfo" class="muted small" aria-live="polite"></p>
+      </div>
+
+      <div class="card">
         <h3>Brain test</h3>
         <p class="muted">Send a test question to the selected model and check the answer.</p>
         <button type="button" id="btnTestLlm" class="btn">Test the brain</button>
@@ -157,8 +168,10 @@
           <option value="none">No voice</option>
         </select>
         <p id="ttsInfo" class="muted small" aria-live="polite"></p>
+        <p id="voiceStatus" class="muted small" aria-live="polite"></p>
         <div class="row">
           <button type="button" id="btnTestTts" class="btn">Play voice</button>
+          <button type="button" id="btnPrepareVoice" class="btn small">Download voice</button>
           <span id="ttsStatus" class="muted" aria-live="polite"></span>
         </div>
       </div>

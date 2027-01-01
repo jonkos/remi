@@ -25,7 +25,15 @@ from ..hardware import detect_hardware
 from ..license import LicenseError
 from ..llm.catalog import MODELS, recommended_ids
 from ..paths import AppPaths
+from ..robot_language import (
+    ROBOT_LANGUAGES,
+    get_robot_language,
+    language_options,
+    normalize_robot_language,
+    voice_for_language,
+)
 from ..robots import ROBOT_PROFILES, get_robot_profile
+from ..voices import VoiceError
 
 # Audio test uzorci (id -> pcm bajtovi); mali, drzi se u memoriji.
 _TEST_AUDIO: dict[str, tuple[bytes, int]] = {}
@@ -89,6 +97,40 @@ def _pairing(runtime) -> dict[str, Any]:
 def build_router(runtime) -> APIRouter:
     router = APIRouter()
 
+    def _robot_lang() -> str:
+        return normalize_robot_language(runtime.config.robot.language)
+
+    def _voice_payload() -> dict[str, Any]:
+        lang = _robot_lang()
+        info = get_robot_language(lang)
+        voice = voice_for_language(lang)
+        try:
+            st = runtime.voices.status(voice)
+        except Exception:  # noqa: BLE001
+            st = {"voice": voice, "language": lang, "active": False, "error": None,
+                  "message": "", "percent": 0.0, "ready": False}
+        languages = []
+        for item in language_options():
+            row = dict(item)
+            try:
+                row["voice_ready"] = bool(runtime.voices.is_ready(item["voice"]))
+            except Exception:  # noqa: BLE001
+                row["voice_ready"] = False
+            languages.append(row)
+        try:
+            piper_ok = bool(runtime.engine.tts.info().get("piper"))
+        except Exception:  # noqa: BLE001
+            piper_ok = False
+        return {
+            "ok": True,
+            "language": lang,
+            "label": info["label"],
+            "wake_word": info["wake_word"],
+            "voice": st,
+            "languages": languages,
+            "piper": piper_ok,
+        }
+
     def _state() -> dict[str, Any]:
         cfg = runtime.config
         hw = detect_hardware()
@@ -120,6 +162,7 @@ def build_router(runtime) -> APIRouter:
             }
         except Exception:  # noqa: BLE001
             stt_info = {**asdict(cfg.stt), "ready": False, "status": {}}
+        voice_payload = _voice_payload()
         return {
             "version": __version__,
             "setup_complete": bool(cfg.setup_complete),
@@ -129,6 +172,14 @@ def build_router(runtime) -> APIRouter:
             "llm": {**runtime.llm.status(), "backends": backends},
             "tts": {**asdict(cfg.tts), "info": tts_info},
             "stt": stt_info,
+            "voice": voice_payload["voice"],
+            "robot_language": {
+                "id": voice_payload["language"],
+                "label": voice_payload["label"],
+                "wake_word": voice_payload["wake_word"],
+            },
+            "robot_languages": voice_payload["languages"],
+            "wake_word": voice_payload["wake_word"],
             "pairing": _pairing(runtime),
             "download": runtime.downloader.status(),
             "robots": robots,
@@ -203,13 +254,44 @@ def build_router(runtime) -> APIRouter:
         ok = await asyncio.to_thread(runtime.llm.start_backend, True, 150.0)
         return {"ok": bool(ok), "status": await asyncio.to_thread(runtime.llm.status)}
 
+    @router.get("/api/setup/voice")
+    async def setup_voice_status():
+        return _voice_payload()
+
+    @router.post("/api/setup/prepare-voice")
+    async def setup_prepare_voice(request: Request):
+        try:
+            body = await request.json()
+        except Exception:  # noqa: BLE001
+            body = {}
+        lang = _robot_lang()
+        if isinstance(body, dict) and body.get("language"):
+            lang = normalize_robot_language(body.get("language"), default="")
+            if lang not in ROBOT_LANGUAGES:
+                raise HTTPException(
+                    status_code=400,
+                    detail=tr(
+                        f"Nepoznat jezik robota: {body.get('language')}",
+                        f"Unknown robot language: {body.get('language')}",
+                    ),
+                )
+        voice = voice_for_language(lang)
+        try:
+            started = await asyncio.to_thread(runtime.voices.start, voice)
+        except VoiceError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        payload = _voice_payload()
+        payload["started"] = bool(started)
+        return payload
+
     @router.post("/api/setup/test-llm")
     async def setup_test_llm(request: Request):
         try:
             body = await request.json()
         except Exception:  # noqa: BLE001
             body = {}
-        prompt = (body or {}).get("prompt") or "Zdravo! Predstavi se u jednoj kratkoj recenici."
+        info = get_robot_language(_robot_lang())
+        prompt = (body or {}).get("prompt") or info["test_llm_prompt"]
         result = await asyncio.to_thread(runtime.llm.test_chat, str(prompt)[:2000])
         return result
 
@@ -233,7 +315,8 @@ def build_router(runtime) -> APIRouter:
             body = await request.json()
         except Exception:  # noqa: BLE001
             body = {}
-        text = str((body or {}).get("text") or "Zdravo! Ja sam Remi, tvoj robotski drug.").strip()[:600]
+        info = get_robot_language(_robot_lang())
+        text = str((body or {}).get("text") or info["test_tts_text"]).strip()[:600]
         if not text:
             raise HTTPException(status_code=400, detail=tr("Tekst je prazan.", "The text is empty."))
         try:
