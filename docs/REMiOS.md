@@ -359,11 +359,12 @@ pytest -q
   `python-multipart` dodat u zavisnosti (i u PyInstaller hiddenimports); `response_format`
   default je `wav` (dokumentovana razlika od OpenAI-ja). Realan e2e (Piper → WAV/MP3 →
   faster-whisper tiny) prošao lokalno.
-- ✅ GitHub Releases: **`v0.1.1-preview`** (commit `fc4cbdb`, CI run `52991408376`, verzija
-  0.1.1) sa paketima `RemiOS-Setup.exe` (~230 MB), `RemiOS-linux-x64.tar.gz` (~346 MB),
-  `RemiOS-linux-arm64.tar.gz` (~300 MB) i `SHA256SUMS.txt`; linkovi rade (HTTP 200), hashevi
-  provereni (`sha256sum -c`), a paketi sadrže EN UI i Pro licencu. Stariji `v0.1.0-preview`
-  (commit `9626fb4`) ostaje dostupan, ali je pre EN UI-a i licence.
+- ✅ GitHub Releases: **`v0.1.2-preview`** (commit `31322a9`, CI run `53074085212`, verzija
+  0.1.2) sa paketima `RemiOS-Setup.exe` (~341 MB), `RemiOS-linux-x64.tar.gz` (~458 MB),
+  `RemiOS-linux-arm64.tar.gz` (~412 MB) i `SHA256SUMS.txt`; linkovi rade (HTTP 200), hashevi
+  provereni (`sha256sum -c`), a paketi sadrže EN UI, Pro licencu i sr/en/es glasove (robot
+  jezik se bira u wizard-u). Stariji `v0.1.1-preview` (EN UI + licenca, bez robot jezika) i
+  `v0.1.0-preview` ostaju dostupni.
 - 📝 Sajt i video: prva verzija sajta (srpski, GitHub Pages) i auto-snimljeni demo sa Piper
   naracijom su **odbačeni po feedback-u vlasnika** („AI slop“, narator nije zvučao srpski, sajt
   ne ide na GitHub). GitHub Pages je isključen i workflow `pages.yml` uklonjen; `site/index.html`
