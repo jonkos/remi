@@ -157,17 +157,21 @@ Sve implementacije moraju da poštuju ovo; robot profili i model katalog su poda
 - API poruke (`detail` u greškama, `message` u statusima/licenci, robot profili, katalog modela)
   prate jezik zahteva; `/manifest.webmanifest` vraća `lang`/`description` za izabrani jezik.
 - Ostaje neprevedeno (odvojen sloj): CLI ispis.
-- **Jezik robota** je odvojen od jezika UI-a: `config.json` → `robot.language` ∈ `sr | en | es`
-  (podrazumevano `en` za nov config; stari config bez polja zadržava jezik iz `stt.language`/
-  `tts.voice`). Određuje personu (`persona/remi.md`/`remi.en.md`/`remi.es.md`), Piper glas
-  (`sr_RS-serbski_institut-medium`/`en_US-amy-medium`/`es_ES-davefx-medium`), `stt.language`,
-  wake reč (`Hej Remi`/`Hey Remi`/`Hola Remi`), ack/greeting/block fraze, test pitanja i jezik
-  obrade memorije. `POST /api/setup/config {"robot":{"language":"es"}}` sinhronizuje
-  `stt.language` i `tts.voice` (osim eksplicitnog override-a u istom patch-u).
-- Wake provera prihvata pozdravne prefikse svih jezika (`hej/ej`, `hey/hi/hello/ok`, `hola/oye/…`)
-  + ime robota (`Remi` i Whisper varijante); `wake_end` bez prepoznatog imena se ignoriše.
+- **Jezik robota** je odvojen od jezika UI-a: `config.json` → `robot.language` ∈
+  `sr | en | es | de | fr` (podrazumevano `en` za nov config; stari config bez polja zadržava
+  jezik iz `stt.language`/`tts.voice`). Određuje personu (`persona/remi.md`, `remi.en.md`,
+  `remi.es.md`, `remi.de.md`, `remi.fr.md`), Piper glas (`sr_RS-serbski_institut-medium`,
+  `en_US-amy-medium`, `es_ES-davefx-medium`, `de_DE-thorsten-high`, `fr_FR-siwis-medium`),
+  `stt.language`, wake reč (`Hej Remi`/`Hey Remi`/`Hola Remi`/`Hallo Remi`/`Salut Rémi`),
+  ack/greeting/block fraze, test pitanja i jezik obrade memorije.
+  `POST /api/setup/config {"robot":{"language":"de"}}` sinhronizuje `stt.language` i `tts.voice`
+  (osim eksplicitnog override-a u istom patch-u).
+- Wake provera prihvata pozdravne prefikse svih jezika (`hej/ej`, `hey/hi/hello/ok`, `hola/oye/…`,
+  `hallo/moin/servus`, `salut/bonjour/coucou/…`) + ime robota (`Remi`/`Rémi`/`Remy`/`Renmi` i
+  Whisper varijante); `wake_end` bez prepoznatog imena se ignoriše.
 - Glasovi: `GET /api/setup/voice` i `POST /api/setup/prepare-voice` (loopback); katalog i SHA-256
-  su u `remi_os/voices.py`, sva tri glasa su u paketima.
+  su u `remi_os/voices.py`; sr/en/es glasovi su u paketima, de/fr (i svaki koji fali) wizard
+  preuzme po izboru jezika. Francuski tekstovi koriste „Rémi“ radi tačnog izgovora.
 - Testovi: `tests/test_i18n.py`, `tests/test_robot_language.py`.
 
 ## 5. Kompatibilnost

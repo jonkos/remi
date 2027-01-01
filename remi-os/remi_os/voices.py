@@ -4,6 +4,11 @@ Podrazumevani glasovi po jeziku (svi medium, ~63-77 MB, offline):
 - sr: sr_RS-serbski_institut-medium (pakuje se uz aplikaciju)
 - en: en_US-amy-medium
 - es: es_ES-davefx-medium
+- de: de_DE-thorsten-high (visok kvalitet, CC0)
+- fr: fr_FR-siwis-medium
+
+U frozen paketima sr/en/es glasovi su spakovani; de/fr (i bilo koji glas koji
+fali) wizard preuzme preko ``VoiceManager``.
 
 U frozen paketima sva tri glasa su spakovana; u dev/venv instalaciji wizard
 preuzme glas koji fali preko ``VoiceManager`` (isti downloader kao GGUF modeli).
@@ -77,6 +82,42 @@ VOICES: dict[str, dict[str, Any]] = {
             },
         ],
     },
+    "de_DE-thorsten-high": {
+        "language": "de",
+        "label": "German (Germany)",
+        "files": [
+            {
+                "filename": "de_DE-thorsten-high.onnx",
+                "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/thorsten/high/de_DE-thorsten-high.onnx",
+                "sha256": "9df1c43c61149ef9b39e618e2b861fbe41e1fcea9390b2dac62e8761573ea4f1",
+                "size": 113895201,
+            },
+            {
+                "filename": "de_DE-thorsten-high.onnx.json",
+                "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/thorsten/high/de_DE-thorsten-high.onnx.json",
+                "sha256": "6de734444e4c3f9e33b7ebe2746dbc19b71e85f613e79c65acf623200b99a76a",
+                "size": 4875,
+            },
+        ],
+    },
+    "fr_FR-siwis-medium": {
+        "language": "fr",
+        "label": "French (France)",
+        "files": [
+            {
+                "filename": "fr_FR-siwis-medium.onnx",
+                "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx",
+                "sha256": "b1d946fd68d0347155fa59bce0a018924abbef3c1561181db45ca463d83963ef",
+                "size": 63221984,
+            },
+            {
+                "filename": "fr_FR-siwis-medium.onnx.json",
+                "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx.json",
+                "sha256": "3b3efdbcdcae930c40d8255527170ec5c87bf05e510b67f53d75fd028df40f43",
+                "size": 6369,
+            },
+        ],
+    },
 }
 
 
@@ -144,6 +185,7 @@ class VoiceManager:
             st = dict(self._state)
         if vid and st.get("voice") == vid and st.get("active"):
             st["language"] = VOICES.get(vid, {}).get("language", "")
+            st["ready"] = False
             return st
         ready = bool(vid) and self.is_ready(vid)
         out: dict[str, Any] = {

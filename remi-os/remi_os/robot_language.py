@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Any
 
 DEFAULT_ROBOT_LANGUAGE = "en"
-ROBOT_LANGUAGES = ("sr", "en", "es")
+ROBOT_LANGUAGES = ("sr", "en", "es", "de", "fr")
 
 # ---------------------------------------------------------------------------
 # Podaci po jeziku
@@ -140,6 +140,88 @@ _LANGUAGES: dict[str, dict[str, Any]] = {
             "- Omite los campos INCERTOS o vac\u00edos. No adivines."
         ),
     },
+    "de": {
+        "label": "Deutsch",
+        "voice": "de_DE-thorsten-high",
+        "espeak_voice": "de",
+        "persona_filename": "remi.de.md",
+        "wake_word": "Hallo Remi",
+        "wake_prefixes": ("hallo", "hey", "hi", "moin", "servus", "guten tag"),
+        "wake_greetings": ("hallo", "hey", "hi", "hallo hallo", "hey hey", "moin", "servus"),
+        "ack_texts": ["Hmm\u2026", "Aha, mal sehen\u2026", "Hmm, ich denke nach\u2026"],
+        "wake_greeting": "Hallo! Da bin ich!",
+        "block_texts": {
+            "limit": "Puh, das reicht f\u00fcr heute! Remi ist m\u00fcde und geht schlafen. Bis morgen!",
+            "bedtime": "Es ist sp\u00e4t! Remi geht schlafen. Gute Nacht!",
+        },
+        "test_question": "Hallo! Wie hei\u00dft du?",
+        "test_llm_prompt": "Hallo! Stell dich in einem kurzen Satz vor.",
+        "test_tts_text": "Hallo! Ich bin Remi, dein Roboterfreund.",
+        "test_chat_system": "Du bist Remi, ein kleiner Roboterfreund f\u00fcr Kinder. Antworte kurz auf Deutsch.",
+        "fallback_persona": "Du bist Remi, ein kleiner Roboterfreund f\u00fcr Kinder. Sprich warm, kurz und auf Deutsch.",
+        "memory": {
+            "name": "Das Kind hei\u00dft {v}.",
+            "age": "Alter des Kindes: {v}.",
+            "likes": "Das Kind mag: {v}.",
+            "facts": "Gemerkte Fakten (nutze sie nat\u00fcrlich, z\u00e4hle sie nicht auf): {v}.",
+            "last_story": "Letzte Geschichte (f\u00fcr \u201eGeschichte weitererz\u00e4hlen\u201c): {v}.",
+            "heading": "Lokales Ged\u00e4chtnis \u00fcber das Kind (nur f\u00fcr dich; sage es nicht laut):",
+        },
+        "memory_child_label": "Kind",
+        "memory_robot_label": "Roboter",
+        "memory_extract_prompt": (
+            "Du bist ein Assistent, der Fakten \u00fcber ein Kind aus einem Gespr\u00e4ch mit dem Roboter Remi festh\u00e4lt.\n"
+            "Lies die Frage des Kindes und die Antwort des Roboters und gib NUR JSON zur\u00fcck (keinen Text drumherum):\n"
+            '{"child_name": "...", "age": "...", "interests": ["..."], "facts": ["..."], "last_story": "..."}\n'
+            "Regeln:\n"
+            "- child_name und age nur, wenn das Kind sie klar gesagt hat.\n"
+            "- interests = was das Kind mag (Dinosaurier, Fu\u00dfball, Zeichentrickfiguren...).\n"
+            "- facts = dauerhafte Fakten \u00fcber das Kind (Bruder/Schwester, Haustier, Schule, Lieblingszeichentrick...).\n"
+            "- last_story = kurze Beschreibung der Geschichte, wenn der Roboter eine Geschichte erz\u00e4hlt hat (f\u00fcr sp\u00e4ter \u201eGeschichte weitererz\u00e4hlen\u201c).\n"
+            "- Lass UNSICHERE oder leere Felder weg. Rate nicht."
+        ),
+    },
+    "fr": {
+        "label": "Fran\u00e7ais",
+        "voice": "fr_FR-siwis-medium",
+        "espeak_voice": "fr",
+        "persona_filename": "remi.fr.md",
+        "wake_word": "Salut R\u00e9mi",
+        "wake_prefixes": ("salut", "bonjour", "coucou", "hey", "all\u00f4", "allo"),
+        "wake_greetings": ("salut", "bonjour", "coucou", "salut salut", "coucou", "bonjour"),
+        "ack_texts": ["Hmm\u2026", "Voyons voir\u2026", "Hmm, je r\u00e9fl\u00e9chis\u2026"],
+        "wake_greeting": "Salut ! Je suis l\u00e0 !",
+        "block_texts": {
+            "limit": "Ouf, \u00e7a suffit pour aujourd'hui ! R\u00e9mi est fatigu\u00e9 et va dormir. \u00c0 demain !",
+            "bedtime": "Il est tard ! R\u00e9mi va dormir. Bonne nuit !",
+        },
+        "test_question": "Bonjour ! Comment tu t'appelles ?",
+        "test_llm_prompt": "Bonjour ! Pr\u00e9sente-toi en une phrase courte.",
+        "test_tts_text": "Bonjour ! Je suis R\u00e9mi, ton ami robot.",
+        "test_chat_system": "Tu es R\u00e9mi, un petit ami robot pour les enfants. R\u00e9ponds bri\u00e8vement en fran\u00e7ais.",
+        "fallback_persona": "Tu es R\u00e9mi, un petit ami robot pour les enfants. Parle chaleureusement, bri\u00e8vement et en fran\u00e7ais.",
+        "memory": {
+            "name": "L'enfant s'appelle {v}.",
+            "age": "\u00c2ge de l'enfant : {v}.",
+            "likes": "L'enfant aime : {v}.",
+            "facts": "M\u00e9moris\u00e9 (utilise-le naturellement, ne les \u00e9num\u00e8re pas) : {v}.",
+            "last_story": "Derni\u00e8re histoire (pour \u00ab continue l'histoire \u00bb) : {v}.",
+            "heading": "M\u00e9moire locale sur l'enfant (pour toi seulement ; ne la dis pas \u00e0 voix haute) :",
+        },
+        "memory_child_label": "Enfant",
+        "memory_robot_label": "Robot",
+        "memory_extract_prompt": (
+            "Tu es un assistant qui note des faits sur un enfant \u00e0 partir d'une conversation avec le robot R\u00e9mi.\n"
+            "Lis la question de l'enfant et la r\u00e9ponse du robot et renvoie UNIQUEMENT du JSON (sans texte autour) :\n"
+            '{"child_name": "...", "age": "...", "interests": ["..."], "facts": ["..."], "last_story": "..."}\n'
+            "R\u00e8gles :\n"
+            "- child_name et age seulement si l'enfant les a clairement dits.\n"
+            "- interests = ce que l'enfant aime (dinosaures, football, personnages de dessins anim\u00e9s...).\n"
+            "- facts = faits durables sur l'enfant (fr\u00e8re/s\u0153ur, animal de compagnie, \u00e9cole, dessin anim\u00e9 pr\u00e9f\u00e9r\u00e9...).\n"
+            "- last_story = br\u00e8ve description de l'histoire si le robot a racont\u00e9 une histoire (pour \u00ab continue l'histoire \u00bb plus tard).\n"
+            "- Omets les champs INCERTAINS ou vides. Ne devine pas."
+        ),
+    },
 }
 
 # Unija wake prefiksa/pozdrava za sve jezike: dete može da pozove robota i na
@@ -160,6 +242,10 @@ def normalize_robot_language(value: object, default: str = DEFAULT_ROBOT_LANGUAG
         return "sr"
     if text.startswith("es"):
         return "es"
+    if text.startswith("de"):
+        return "de"
+    if text.startswith("fr"):
+        return "fr"
     if text.startswith("en"):
         return "en"
     return default
@@ -195,6 +281,10 @@ def infer_robot_language(config_data: dict[str, Any]) -> str:
         return "sr"
     if lang.startswith("es"):
         return "es"
+    if lang.startswith("de"):
+        return "de"
+    if lang.startswith("fr"):
+        return "fr"
     if lang.startswith("en"):
         return "en"
     tts = config_data.get("tts") if isinstance(config_data.get("tts"), dict) else {}
@@ -203,6 +293,10 @@ def infer_robot_language(config_data: dict[str, Any]) -> str:
         return "sr"
     if voice.startswith("es_"):
         return "es"
+    if voice.startswith("de_"):
+        return "de"
+    if voice.startswith("fr_"):
+        return "fr"
     if voice.startswith("en_"):
         return "en"
     return DEFAULT_ROBOT_LANGUAGE

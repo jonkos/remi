@@ -1,6 +1,6 @@
 # Remi OS — checklist za test na pravim uređajima (Windows / RPi / ESP32)
 
-> Cilj: prije nego što se `v0.1.2-preview` (ili sledeći release) proglasi „radi za roditelje“,
+> Cilj: prije nego što se `v0.1.3-preview` (ili sledeći release) proglasi „radi za roditelje“,
 > prođi ovu listu na **stvarnom hardveru**. CI već pokriva build, frozen selftest, API smoke,
 > browser smoke i arm64 runner; ovde su stvari koje CI ne može da vidi (UAC/SmartScreen, pravi
 > zvuk, Wi-Fi/firewall, pravi robot, systemd na RPi-ju).
@@ -10,9 +10,9 @@
 
 ## 0. Priprema (zajedničko)
 
-- [ ] Preuzmi **`v0.1.2-preview`** release (sadrži engleski UI, Pro licencu i srpski/engleski/španski robot jezik) ili najnovije
+- [ ] Preuzmi **`v0.1.3-preview`** release (sadrži engleski UI, Pro licencu i robot jezik sr/en/es/de/fr) ili najnovije
       CI artefakte (`RemiOS-Setup-windows`, `RemiOS-linux-x64`/`-arm64` na Actions runu);
-      sačuvaj `SHA256SUMS.txt`. Stariji `v0.1.1-preview` (nema robot jezike) i `v0.1.0-preview`
+      sačuvaj `SHA256SUMS.txt`. Stariji `v0.1.2-preview` (nema de/fr) i `v0.1.0-preview`
       (nema EN UI ni Pro licencu) ne koristi za ovu checklistu.
 - [ ] Proveri SHA-256 preuzetih fajlova:
       - Windows: `Get-FileHash .\RemiOS-Setup.exe -Algorithm SHA256`
@@ -54,14 +54,18 @@
       download se nastavlja (resume `.part`) i SHA-256 se proverava; posle „Start the brain“ →
       „Brain running: …“ (srp. „Mozak radi“).
 - [ ] Korak 4:
-  - [ ] **Robot language** (English / Español / Srpski): izaberi jezik — upisuje se u config,
-        `Wake word` u info liniji se menja (`Hey Remi` / `Hola Remi` / `Hej Remi`), a glas za taj
-        jezik se sam preuzme ako nije u paketu (progres u „Voice …“); status na kraju
-        `Voice is ready.` i nestane dugme „Download voice“;
+  - [ ] **Robot language** (English / Deutsch / Español / Français / Srpski): izaberi jezik —
+        upisuje se u config, `Wake word` u info liniji se menja (`Hey Remi` / `Hallo Remi` /
+        `Hola Remi` / `Salut Rémi` / `Hej Remi`), a glas za taj jezik se sam preuzme ako nije u
+        paketu (progres u „Voice …“); status na kraju `Voice is ready.` i nestane dugme
+        „Download voice“. Srpski, engleski i španski glas su već u paketu; nemački (thorsten high)
+        i francuski (siwis medium) se preuzimaju pri prvom izboru (treba internet tada);
   - [ ] „Test the brain“ vraća smislen odgovor na pitanje na izabranom jeziku robota
-        (EN „Hello! What's your name?“, ES „¡Hola! ¿Cómo te llamas?“, SR „Zdravo! Kako se zoveš?“);
-  - [ ] „Play voice“ se **čuje** na zvučniku (Piper glas izabranog jezika: amy / davefx /
-        serbski_institut; ne espeak);
+        (EN „Hello! What's your name?“, DE „Hallo! Wie heißt du?“, ES „¡Hola! ¿Cómo te llamas?“,
+        FR „Bonjour ! Comment tu t'appelles ?“, SR „Zdravo! Kako se zoveš?“);
+  - [ ] „Play voice“ se **čuje** na zvučniku (Piper glas izabranog jezika: amy / thorsten /
+        davefx / siwis / serbski_institut; ne espeak); za nemački i francuski proveri da su reči
+        razumljive i izgovor tačan (npr. „Roboterfreund“, „Rémi“);
   - [ ] „Prepare speech recognition“ preuzme STT model (status: `STT model is ready` / spremno);
   - [ ] saglasnost se čekira i pamti posle reload-a.
 - [ ] Korak 5:
@@ -113,11 +117,11 @@
 ### 1.6 Pravi LLM (ugrađeni) — kvalitet i stabilnost
 - [ ] Sa ugrađenim modelom pitaj 5 pitanja zaredom (srpski): odgovori su razumljivi, bez
       ponavljanja/curenja; proveri brzinu (tok/s) na svom CPU/GPU.
-- [ ] Promeni **Robot language** na English, pa na Español: `Test the brain` odgovara na tom
-      jeziku; u `/sim` pošalji poruku na tom jeziku i dobiješ odgovor na tom jeziku; audio
-      odgovor (ako je glas uključen) je na tom jeziku.
-- [ ] Wake reč u praksi (ako imaš robot): `Hey Remi, …` na engleskom i `Hola Remi, …` na
-      španskom pokreću odgovor; `Hej Remi` radi i dalje za srpski (i kao tolerancija).
+- [ ] Promeni **Robot language** na English, pa Español, Deutsch, Français: `Test the brain`
+      odgovara na tom jeziku; u `/sim` pošalji poruku na tom jeziku i dobiješ odgovor na tom jeziku;
+      audio odgovor (ako je glas uključen) je na tom jeziku.
+- [ ] Wake reč u praksi (ako imaš robot): `Hey Remi, …`, `Hola Remi, …`, `Hallo Remi, …` i
+      `Salut Rémi, …` pokreću odgovor; `Hej Remi` radi i dalje za srpski (i kao tolerancija).
 - [ ] Reload wizard-a/panela posle promene jezika: jezik robota ostaje sačuvan u `config.json`
       (`robot.language`, `stt.language`, `tts.voice`).
 - [ ] Dugi razgovor (10+ pitanja) pamti kontekst i ne ruši server.

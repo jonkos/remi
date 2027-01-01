@@ -17,9 +17,9 @@ Arhitektura: [`../docs/REMiOS.md`](../docs/REMiOS.md) · platforme/hardver/iOS:
     (automatski izbor po RAM/VRAM);
   - `ollama` (127.0.0.1:11434), `lmstudio` (127.0.0.1:1234) — ako ih roditelj već ima;
   - `remote` — bilo koji OpenAI-kompatibilni endpoint (npr. veći model na drugoj mašini).
-- **Govor**: faster-whisper (STT) i Piper (TTS, offline glasovi ~63–77 MB) za **srpski, engleski i
-  španski**; jezik robota se bira u wizard-u (persona, glas, STT jezik, wake reč). StyleTTS2 i
-  espeak-ng su opcioni fallback-ovi. edge-tts/gTTS se **ne** koriste.
+- **Govor**: faster-whisper (STT) i Piper (TTS, offline glasovi ~63–114 MB) za **srpski, engleski,
+  španski, nemački i francuski**; jezik robota se bira u wizard-u (persona, glas, STT jezik, wake
+  reč). StyleTTS2 i espeak-ng su opcioni fallback-ovi. edge-tts/gTTS se **ne** koriste.
 - **Robot**: WebSocket `/ws` protokol kompatibilan sa Remi firmware-om (v3/v4) — wake reč
   „Hej Remi", PTT preko BOOT dugmeta, PCM audio 16 kHz, emocije i pokreti.
 - **Gotovi roboti**: OpenAI-kompatibilni `/v1/*` (token auth) — robotu se kao base URL upiše
@@ -34,11 +34,13 @@ Arhitektura: [`../docs/REMiOS.md`](../docs/REMiOS.md) · platforme/hardver/iOS:
 - **Jezik UI-a (EN/SR)**: podrazumevano engleski (`config.json` → `language: "en"`), srpski
   ostaje dostupan (`language: "sr"` ili `?lang=sr` / header `X-Remi-Lang`). EN stranice
   (`*.en.html`/`*.en.js`) generiše `scripts/build_ui_en.py`; izvor je srpski.
-- **Jezik robota (SR/EN/ES)**: `robot.language` bira personu (`persona/remi.md`, `remi.en.md`,
-  `remi.es.md`), glas (`sr_RS-serbski_institut-medium`, `en_US-amy-medium`, `es_ES-davefx-medium`),
-  STT jezik, wake reč (`Hej Remi` / `Hey Remi` / `Hola Remi`), ack/block/greeting fraze i jezik
-  memorije. U wizard-u (korak 4) je „Robot language“ i „Download voice“; sva tri glasa su u
-  paketima, a u venv instalaciji wizard preuzme glas koji fali. CLI ispis je i dalje srpski.
+- **Jezik robota (SR/EN/ES/DE/FR)**: `robot.language` bira personu (`persona/remi.md`,
+  `remi.en.md`, `remi.es.md`, `remi.de.md`, `remi.fr.md`), glas (`sr_RS-serbski_institut-medium`,
+  `en_US-amy-medium`, `es_ES-davefx-medium`, `de_DE-thorsten-high`, `fr_FR-siwis-medium`), STT
+  jezik, wake reč (`Hej Remi` / `Hey Remi` / `Hola Remi` / `Hallo Remi` / `Salut Rémi`),
+  ack/block/greeting fraze i jezik memorije. U wizard-u (korak 4) je „Robot language“ i „Download
+  voice“; u paketima su sr/en/es glasovi, a de/fr (i svaki koji fali) wizard preuzme pri izboru
+  jezika. CLI ispis je i dalje srpski.
 - **Roditeljski panel na telefonu (iOS/Android PWA):** wizard (korak 5) prikaže QR
   `http://<IP>:8770/companion?token=...`; panel se otvara u Safari/Chrome i može na početni
   ekran. Komunikacija ide preko tokenom zaštićenog `/api/companion/*` (LAN), dok `/setup`,
@@ -262,7 +264,7 @@ UI stranice, sinhronizacija EN fajlova, EN/SR robot profili i katalog, manifest)
 jezik robota (`tests/test_robot_language.py`: sr/en/es config + sinhronizacija, wake reči,
 persone/memorija, TTS keš po jeziku, katalog i download glasa preko lažnog HTTP servera, API
 tokovi, manifest glasova) i realna Piper sinteza (ako je glas dostupan na mašini).
-Trenutno: 165 testova.
+Trenutno: 166 testova.
 
 iOS Swift paket se testira odvojeno (macOS/Xcode): `cd ../ios/RemiCompanionKit && swift test`
 (CI job `ios-swift`).

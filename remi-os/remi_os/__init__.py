@@ -8,4 +8,4 @@ Paket sadrzi:
 - setup wizard i roditeljski panel.
 """
 
-__version__ = "0.1.2"
+__version__ = "0.1.3"

@@ -36,7 +36,7 @@ TTS_LEAD_AHEAD_S = 0.7              # koliko audio-a sme da ide ispred reprodukc
 # Wake word: Whisper ume da napise "Remi" kao "Rimi"/"Remy" - zato varijante.
 # Pozdravni prefiks i pozdravi su unija za sr/en/es (dete moze da pozove i na
 # drugom jeziku, a Whisper nekad napise "Hej" umesto "Hey").
-WAKE_RE = re.compile(r"(?i)\b(remi|rimi|remy|reni|remmi)\b")
+WAKE_RE = re.compile(r"(?i)\b(r[éeèê]mi|r[éeèê]my|rimi|reni|remmi|renmi)\b")
 WAKE_PREFIXES = ALL_WAKE_PREFIXES
 WAKE_GREETING_TEXTS = ALL_WAKE_GREETINGS
 _PUNCT = " ,.!?;:-\n\t¡¿"

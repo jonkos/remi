@@ -16,7 +16,7 @@
 >
 > **Install:** [`docs/INSTALL.md`](docs/INSTALL.md) (English) — step-by-step setup for Windows,
 > Linux and Raspberry Pi. Prebuilt packages are in GitHub Release
-> [`v0.1.2-preview`](https://github.com/jonkos/remi/releases/tag/v0.1.2-preview).
+> [`v0.1.3-preview`](https://github.com/jonkos/remi/releases/tag/v0.1.3-preview).
 
 ## Repository layout
 
@@ -56,10 +56,12 @@ pytest -q                                  # tests
   (`"language": "sr"`) or `?lang=sr` (the footer of the wizard and panel has an English/Srpski
   switch).
 - The **robot language** is separate and chosen in the wizard (step 4): **English** (default for
-  new setups), **Spanish** or **Serbian**. It sets the persona, Piper voice, speech-recognition
-  language and wake word (`Hey Remi` / `Hola Remi` / `Hej Remi`), and test prompts/memory follow
-  it. The packages include all three voices (Serbian, English, Spanish); in a plain Python/venv
-  install the wizard downloads a missing voice. CLI output is still Serbian.
+  new setups), **German**, **Spanish**, **French** or **Serbian**. It sets the persona, Piper
+  voice, speech-recognition language and wake word (`Hey Remi` / `Hallo Remi` / `Hola Remi` /
+  `Salut Rémi` / `Hej Remi`), and test prompts/memory follow it. The packages include the Serbian,
+  English and Spanish voices; the German (`de_DE-thorsten-high`) and French (`fr_FR-siwis-medium`)
+  voices, like any missing voice in a plain Python/venv install, are downloaded by the wizard when
+  selected. CLI output is still Serbian.
 - The web UI is a PWA (`manifest.webmanifest` + icons). The wizard shows a QR for the **parent
   panel on a phone**: `/companion?token=...` (Safari/Chrome on the same Wi-Fi, add to home
   screen); its LAN API `/api/companion/*` is token-protected, while `/setup`, `/panel` and

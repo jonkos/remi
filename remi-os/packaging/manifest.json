@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "notes": "Pinovani eksterni alati za Remi OS paket. Modeli (GGUF) se NE pakuju ovde - preuzimaju se iz setup wizard-a. SHA-256 je iz GitHub release metapodataka / Hugging Face LFS oid-a (provereno 2026-12-31). Platforme: windows (x64), linux (x64), linux-arm64 (Raspberry Pi 64-bit). Glasovi: sr (serbski_institut medium), en (amy medium), es (davefx medium).",
+  "notes": "Pinovani eksterni alati za Remi OS paket. Modeli (GGUF) se NE pakuju ovde - preuzimaju se iz setup wizard-a. SHA-256 je iz GitHub release metapodataka / Hugging Face LFS oid-a (provereno 2026-12-31). Platforme: windows (x64), linux (x64), linux-arm64 (Raspberry Pi 64-bit). Glasovi: sr (serbski_institut medium), en (amy medium), es (davefx medium) - u paketu; de (thorsten high), fr (siwis medium) - opciono, wizard preuzme po izboru jezika.",
   "platforms": {
     "windows": {
       "assets": [
@@ -121,6 +121,48 @@
             }
           ],
           "notes": "Španski Piper glas (davefx medium, Spain) - offline TTS; licencu/atribuciju glasa proveriti u MODEL_CARD (CC0 dataset)."
+        },
+        {
+          "name": "piper-voice-de",
+          "kind": "files",
+          "dest": "voices/piper",
+          "required": false,
+          "files": [
+            {
+              "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/thorsten/high/de_DE-thorsten-high.onnx",
+              "filename": "de_DE-thorsten-high.onnx",
+              "sha256": "9df1c43c61149ef9b39e618e2b861fbe41e1fcea9390b2dac62e8761573ea4f1",
+              "size": 113895201
+            },
+            {
+              "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/thorsten/high/de_DE-thorsten-high.onnx.json",
+              "filename": "de_DE-thorsten-high.onnx.json",
+              "sha256": "6de734444e4c3f9e33b7ebe2746dbc19b71e85f613e79c65acf623200b99a76a",
+              "size": 4875
+            }
+          ],
+          "notes": "Nemački Piper glas (thorsten high, CC0) - opciono u paketu; wizard preuzme po izboru jezika; licenca u MODEL_CARD."
+        },
+        {
+          "name": "piper-voice-fr",
+          "kind": "files",
+          "dest": "voices/piper",
+          "required": false,
+          "files": [
+            {
+              "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx",
+              "filename": "fr_FR-siwis-medium.onnx",
+              "sha256": "b1d946fd68d0347155fa59bce0a018924abbef3c1561181db45ca463d83963ef",
+              "size": 63221984
+            },
+            {
+              "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx.json",
+              "filename": "fr_FR-siwis-medium.onnx.json",
+              "sha256": "3b3efdbcdcae930c40d8255527170ec5c87bf05e510b67f53d75fd028df40f43",
+              "size": 6369
+            }
+          ],
+          "notes": "Francuski Piper glas (siwis medium, CC-BY 4.0) - opciono u paketu; wizard preuzme po izboru jezika; licenca u MODEL_CARD."
         }
       ]
     },
@@ -216,6 +258,48 @@
             }
           ],
           "notes": "Španski Piper glas (davefx medium, Spain) - offline TTS; licencu/atribuciju glasa proveriti u MODEL_CARD (CC0 dataset)."
+        },
+        {
+          "name": "piper-voice-de",
+          "kind": "files",
+          "dest": "voices/piper",
+          "required": false,
+          "files": [
+            {
+              "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/thorsten/high/de_DE-thorsten-high.onnx",
+              "filename": "de_DE-thorsten-high.onnx",
+              "sha256": "9df1c43c61149ef9b39e618e2b861fbe41e1fcea9390b2dac62e8761573ea4f1",
+              "size": 113895201
+            },
+            {
+              "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/thorsten/high/de_DE-thorsten-high.onnx.json",
+              "filename": "de_DE-thorsten-high.onnx.json",
+              "sha256": "6de734444e4c3f9e33b7ebe2746dbc19b71e85f613e79c65acf623200b99a76a",
+              "size": 4875
+            }
+          ],
+          "notes": "Nemački Piper glas (thorsten high, CC0) - opciono u paketu; wizard preuzme po izboru jezika; licenca u MODEL_CARD."
+        },
+        {
+          "name": "piper-voice-fr",
+          "kind": "files",
+          "dest": "voices/piper",
+          "required": false,
+          "files": [
+            {
+              "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx",
+              "filename": "fr_FR-siwis-medium.onnx",
+              "sha256": "b1d946fd68d0347155fa59bce0a018924abbef3c1561181db45ca463d83963ef",
+              "size": 63221984
+            },
+            {
+              "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx.json",
+              "filename": "fr_FR-siwis-medium.onnx.json",
+              "sha256": "3b3efdbcdcae930c40d8255527170ec5c87bf05e510b67f53d75fd028df40f43",
+              "size": 6369
+            }
+          ],
+          "notes": "Francuski Piper glas (siwis medium, CC-BY 4.0) - opciono u paketu; wizard preuzme po izboru jezika; licenca u MODEL_CARD."
         }
       ]
     },
@@ -311,6 +395,48 @@
             }
           ],
           "notes": "Španski Piper glas (davefx medium, Spain) - offline TTS; licencu/atribuciju glasa proveriti u MODEL_CARD (CC0 dataset)."
+        },
+        {
+          "name": "piper-voice-de",
+          "kind": "files",
+          "dest": "voices/piper",
+          "required": false,
+          "files": [
+            {
+              "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/thorsten/high/de_DE-thorsten-high.onnx",
+              "filename": "de_DE-thorsten-high.onnx",
+              "sha256": "9df1c43c61149ef9b39e618e2b861fbe41e1fcea9390b2dac62e8761573ea4f1",
+              "size": 113895201
+            },
+            {
+              "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/thorsten/high/de_DE-thorsten-high.onnx.json",
+              "filename": "de_DE-thorsten-high.onnx.json",
+              "sha256": "6de734444e4c3f9e33b7ebe2746dbc19b71e85f613e79c65acf623200b99a76a",
+              "size": 4875
+            }
+          ],
+          "notes": "Nemački Piper glas (thorsten high, CC0) - opciono u paketu; wizard preuzme po izboru jezika; licenca u MODEL_CARD."
+        },
+        {
+          "name": "piper-voice-fr",
+          "kind": "files",
+          "dest": "voices/piper",
+          "required": false,
+          "files": [
+            {
+              "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx",
+              "filename": "fr_FR-siwis-medium.onnx",
+              "sha256": "b1d946fd68d0347155fa59bce0a018924abbef3c1561181db45ca463d83963ef",
+              "size": 63221984
+            },
+            {
+              "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx.json",
+              "filename": "fr_FR-siwis-medium.onnx.json",
+              "sha256": "3b3efdbcdcae930c40d8255527170ec5c87bf05e510b67f53d75fd028df40f43",
+              "size": 6369
+            }
+          ],
+          "notes": "Francuski Piper glas (siwis medium, CC-BY 4.0) - opciono u paketu; wizard preuzme po izboru jezika; licenca u MODEL_CARD."
         }
       ]
     }

@@ -75,6 +75,8 @@ def test_old_config_infers_english_or_spanish_from_voice():
     assert Config.from_dict({"stt": {"language": "en"}}).robot.language == "en"
     assert Config.from_dict({"stt": {"language": "es"}}).robot.language == "es"
     assert Config.from_dict({"tts": {"voice": "es_ES-davefx-medium"}}).robot.language == "es"
+    assert Config.from_dict({"stt": {"language": "de"}}).robot.language == "de"
+    assert Config.from_dict({"tts": {"voice": "fr_FR-siwis-medium"}}).robot.language == "fr"
 
 
 def test_apply_update_robot_language_syncs_stt_and_voice():
@@ -90,23 +92,31 @@ def test_apply_update_robot_language_syncs_stt_and_voice():
     custom = cfg.apply_update({"robot": {"language": "es"}, "stt": {"language": "auto"}})
     assert custom.stt.language == "auto"
     assert custom.tts.voice == "es_ES-davefx-medium"
+    de = cfg.apply_update({"robot": {"language": "de"}})
+    assert de.stt.language == "de" and de.tts.voice == "de_DE-thorsten-high"
+    fr = cfg.apply_update({"robot": {"language": "fr"}})
+    assert fr.stt.language == "fr" and fr.tts.voice == "fr_FR-siwis-medium"
 
 
 def test_invalid_robot_language_rejected():
     cfg = Config()
     with pytest.raises(ConfigError):
-        cfg.apply_update({"robot": {"language": "de"}})
+        cfg.apply_update({"robot": {"language": "it"}})
 
 
 def test_normalize_and_info():
     assert normalize_robot_language("EN") == "en"
     assert normalize_robot_language("es-ES") == "es"
     assert normalize_robot_language("sr-Latn") == "sr"
+    assert normalize_robot_language("de-DE") == "de"
+    assert normalize_robot_language("fr") == "fr"
     assert normalize_robot_language("nepoznato") == "en"
-    assert set(ROBOT_LANGUAGES) == {"sr", "en", "es"}
+    assert set(ROBOT_LANGUAGES) == {"sr", "en", "es", "de", "fr"}
     assert get_robot_language("sr")["wake_word"] == "Hej Remi"
     assert get_robot_language("en")["wake_word"] == "Hey Remi"
     assert get_robot_language("es")["wake_word"] == "Hola Remi"
+    assert get_robot_language("de")["wake_word"] == "Hallo Remi"
+    assert get_robot_language("fr")["wake_word"] == "Salut Rémi"
 
 
 # ---------------------------------------------------------------------------
@@ -127,6 +137,20 @@ def test_strip_wake_spanish():
     assert strip_wake("¿cómo estás?") is None
 
 
+def test_strip_wake_german_and_french():
+    assert strip_wake("Hallo Remi, wie geht es dir?") == "wie geht es dir"
+    assert strip_wake("Hallo Remi") == ""
+    # Whisper cesto napise "Renmi"/"Remy" umesto "Remi"
+    assert strip_wake("Hallo Renmi, wie geht es dir?") == "wie geht es dir"
+    assert strip_wake("Hallo Remy") == ""
+    assert strip_wake("wie geht es dir") is None
+    assert strip_wake("Salut Remi, ça va ?") == "ça va"
+    assert strip_wake("Salut Rémi !") == ""
+    assert strip_wake("Bonjour Rémy, raconte une histoire") == "raconte une histoire"
+    assert strip_wake("Coucou Remi") == ""
+    assert strip_wake("ça va ?") is None
+
+
 # ---------------------------------------------------------------------------
 # Persona i memorija
 # ---------------------------------------------------------------------------
@@ -134,13 +158,16 @@ def test_persona_files_for_all_languages(tmp_path):
     paths = AppPaths(tmp_path / "RemiOS")
     ensure_default_files(paths)
     names = sorted(p.name for p in paths.personas_dir.glob("remi*.md"))
-    assert names == ["remi.en.md", "remi.es.md", "remi.md"]
+    assert names == ["remi.de.md", "remi.en.md", "remi.es.md", "remi.fr.md", "remi.md"]
     assert "You are Remi" in (paths.personas_dir / "remi.en.md").read_text(encoding="utf-8")
     assert "Eres Remi" in (paths.personas_dir / "remi.es.md").read_text(encoding="utf-8")
+    assert "Du bist Remi" in (paths.personas_dir / "remi.de.md").read_text(encoding="utf-8")
+    assert "Tu es Rémi" in (paths.personas_dir / "remi.fr.md").read_text(encoding="utf-8")
 
 
 def test_system_prompt_and_memory_follow_robot_language(tmp_path):
     for lang, word in (("en", "The child's name is Mila."), ("es", "El nombre del niño es Mila."),
+                       ("de", "Das Kind heißt Mila."), ("fr", "L'enfant s'appelle Mila."),
                        ("sr", "Detetovo ime je Mila.")):
         _cfg, _paths, eng = make_engine(tmp_path / lang, language=lang)
         eng.save_memory({"child_name": "Mila", "interests": ["dinosauri"], "facts": ["ima mačku"]})
@@ -153,6 +180,12 @@ def test_system_prompt_and_memory_follow_robot_language(tmp_path):
         elif lang == "es":
             assert "Memoria local sobre el niño" in sp
             assert "Eres Remi" in sp
+        elif lang == "de":
+            assert "Lokales Gedächtnis über das Kind" in sp
+            assert "Du bist Remi" in sp
+        elif lang == "fr":
+            assert "Mémoire locale sur l'enfant" in sp
+            assert "Tu es Rémi" in sp
         else:
             assert "Lokalna memorija o detetu" in sp
 
@@ -162,11 +195,14 @@ def test_package_personas_exist():
     assert (pdir / "remi.md").is_file()
     assert (pdir / "remi.en.md").is_file()
     assert (pdir / "remi.es.md").is_file()
+    assert (pdir / "remi.de.md").is_file()
+    assert (pdir / "remi.fr.md").is_file()
 
 
 @pytest.mark.asyncio
 async def test_parental_block_text_follows_robot_language(tmp_path, monkeypatch):
-    for lang, phrase in (("en", "See you tomorrow"), ("es", "Hasta mañana"), ("sr", "Vidimo se sutra")):
+    for lang, phrase in (("en", "See you tomorrow"), ("es", "Hasta mañana"),
+                         ("de", "Bis morgen"), ("fr", "À demain"), ("sr", "Vidimo se sutra")):
         cfg, _paths, eng = make_engine(tmp_path / lang, language=lang)
         cfg.parental.daily_limit_min = 1
         eng.add_usage(seconds=120.0)
@@ -231,7 +267,9 @@ def test_packaging_manifest_has_voice_assets_matching_catalog():
     manifest = json.loads((ROOT / "packaging" / "manifest.json").read_text(encoding="utf-8"))
     for plat, data in manifest["platforms"].items():
         assets = {a["name"]: a for a in data["assets"]}
-        for lang, name in (("sr", "piper-voice-sr"), ("en", "piper-voice-en"), ("es", "piper-voice-es")):
+        for lang, name in (("sr", "piper-voice-sr"), ("en", "piper-voice-en"),
+                           ("es", "piper-voice-es"), ("de", "piper-voice-de"),
+                           ("fr", "piper-voice-fr")):
             assert name in assets, f"{plat}: {name}"
             asset = assets[name]
             info = VOICES[voice_for_language(lang)]
@@ -318,8 +356,10 @@ def test_state_exposes_robot_language_voice(runtime):
         assert s["wake_word"] == "Hey Remi"
         assert s["voice"]["voice"] == "en_US-amy-medium"
         ids = [x["id"] for x in s["robot_languages"]]
-        assert ids == ["sr", "en", "es"]
-        assert {x["wake_word"] for x in s["robot_languages"]} == {"Hej Remi", "Hey Remi", "Hola Remi"}
+        assert ids == ["sr", "en", "es", "de", "fr"]
+        assert {x["wake_word"] for x in s["robot_languages"]} == {
+            "Hej Remi", "Hey Remi", "Hola Remi", "Hallo Remi", "Salut Rémi",
+        }
 
 
 def test_set_robot_language_via_api_and_prompts(runtime, monkeypatch):
@@ -357,5 +397,5 @@ def test_set_robot_language_via_api_and_prompts(runtime, monkeypatch):
         assert v["languages"][2]["id"] == "es"
 
         # prepare-voice za nepoznat jezik -> 400
-        r = client.post("/api/setup/prepare-voice", json={"language": "de"})
+        r = client.post("/api/setup/prepare-voice", json={"language": "it"})
         assert r.status_code == 400

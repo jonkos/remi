@@ -772,7 +772,13 @@
       out.replaceChildren();
       const btn = $("btnTestLlm");
       btn.disabled = true;
-      const questions = { sr: "Zdravo! Kako se zoveš?", en: "Hello! What's your name?", es: "¡Hola! ¿Cómo te llamas?" };
+      const questions = {
+        sr: "Zdravo! Kako se zoveš?",
+        en: "Hello! What's your name?",
+        es: "¡Hola! ¿Cómo te llamas?",
+        de: "Hallo! Wie heißt du?",
+        fr: "Bonjour ! Comment tu t'appelles ?",
+      };
       const q = questions[robotLanguage()] || questions.en;
       out.appendChild(el("div", { class: "bubble user", text: q }));
       const wait = el("div", { class: "bubble ai muted", text: "Thinking…" });
